@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.deprecator &#8212; FURY 2.2.0.dev52+g8f55f2cb0 documentation</title>
+    <title>fury.deprecator &#8212; FURY 2.2.0.dev55+g42068317e documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=01721f51"></script>
+    <script src="../../_static/documentation_options.js?v=d13cb544"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -485,7 +485,7 @@ document.write(`
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">packaging</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.pkg_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
 
 <span class="n">_LEADING_WHITE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(\s*)"</span><span class="p">)</span>
 
@@ -504,9 +504,23 @@ document.write(`
 
 
 
+<div class="viewcode-block" id="FuryDeprecationWarning">
+<a class="viewcode-back" href="../../reference/fury.deprecator.html#fury.deprecator.FuryDeprecationWarning">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FuryDeprecationWarning</span><span class="p">(</span><span class="ne">DeprecationWarning</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Base warning for deprecations in FURY.</span>
+
+<span class="sd">    Unlike plain ``DeprecationWarning``, it stays visible in release builds,</span>
+<span class="sd">    where FURY silences all other warnings on import.</span>
+<span class="sd">    """</span>
+
+    <span class="k">pass</span></div>
+
+
+
 <div class="viewcode-block" id="ArgsDeprecationWarning">
 <a class="viewcode-back" href="../../reference/fury.deprecator.html#fury.deprecator.ArgsDeprecationWarning">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">ArgsDeprecationWarning</span><span class="p">(</span><span class="ne">DeprecationWarning</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ArgsDeprecationWarning</span><span class="p">(</span><span class="n">FuryDeprecationWarning</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Warning for args deprecation.</span>
 
@@ -644,8 +658,9 @@ document.write(`
     <span class="n">since</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
     <span class="n">until</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
     <span class="n">version_comparator</span><span class="o">=</span><span class="n">cmp_pkg_version</span><span class="p">,</span>
-    <span class="n">warn_class</span><span class="o">=</span><span class="ne">DeprecationWarning</span><span class="p">,</span>
+    <span class="n">warn_class</span><span class="o">=</span><span class="n">FuryDeprecationWarning</span><span class="p">,</span>
     <span class="n">error_class</span><span class="o">=</span><span class="n">ExpiredDeprecationError</span><span class="p">,</span>
+    <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return decorator function for deprecation warning or error.</span>
@@ -674,10 +689,14 @@ document.write(`
 <span class="sd">        the ``version_comparator`` may compare the input version string to the</span>
 <span class="sd">        current package version string.</span>
 <span class="sd">    warn_class : class, optional</span>
-<span class="sd">        Class of warning to generate for deprecation. Default is DeprecationWarning.</span>
+<span class="sd">        Class of warning to generate for deprecation. Default is</span>
+<span class="sd">        FuryDeprecationWarning.</span>
 <span class="sd">    error_class : class, optional</span>
 <span class="sd">        Class of error to generate when ``version_comparator`` returns 1 for a</span>
 <span class="sd">        given argument of ``until``. Default is ExpiredDeprecationError.</span>
+<span class="sd">    stacklevel : int, optional</span>
+<span class="sd">        Stack level of the warning, counted from the decorated callable's</span>
+<span class="sd">        caller. Increase it when that caller is itself a forwarding helper.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -731,7 +750,7 @@ document.write(`
 <span class="sd">            """</span>
             <span class="k">if</span> <span class="n">until</span> <span class="ow">and</span> <span class="n">is_bad_version</span><span class="p">(</span><span class="n">until</span><span class="p">,</span> <span class="n">version_comparator</span><span class="o">=</span><span class="n">version_comparator</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">error_class</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">warn_class</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">warn_class</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="n">stacklevel</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="n">deprecated_func</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="n">_add_dep_doc</span><span class="p">(</span><span class="n">deprecated_func</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
