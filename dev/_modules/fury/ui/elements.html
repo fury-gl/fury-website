@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.ui.elements &#8212; FURY 2.2.0.dev57+g4bbbf1db6 documentation</title>
+    <title>fury.ui.elements &#8212; FURY 2.2.0.dev63+gaf261ab06 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=c8233d94"></script>
+    <script src="../../../_static/documentation_options.js?v=32ae3aae"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -471,6 +471,7 @@ document.write(`
 <span></span><span class="sd">"""UI components module."""</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Icon2D"</span><span class="p">,</span>
     <span class="s2">"TexturedButton2D"</span><span class="p">,</span>
     <span class="s2">"TextButton2D"</span><span class="p">,</span>
     <span class="s2">"TextBox2D"</span><span class="p">,</span>
@@ -502,7 +503,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_colors</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_viz_icons</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_extension</span><span class="p">,</span> <span class="n">load_image</span><span class="p">,</span> <span class="n">load_image_texture</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventType</span><span class="p">,</span> <span class="n">Texture</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.containers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageContainer2D</span><span class="p">,</span> <span class="n">Panel2D</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.core</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -517,6 +518,14 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">clip_overflow</span>
 
 <span class="n">TWO_PI</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+<span class="n">CARD_ACTION_SIZE</span> <span class="o">=</span> <span class="mi">24</span>
+<span class="n">ICON_COLOR</span> <span class="o">=</span> <span class="s2">"#444444"</span>
+<span class="n">CARD_ACTION_COLORS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"#6B7280"</span><span class="p">,</span>
+    <span class="s2">"pressed"</span><span class="p">:</span> <span class="s2">"#111827"</span><span class="p">,</span>
+    <span class="s2">"selected"</span><span class="p">:</span> <span class="s2">"#F43F5E"</span><span class="p">,</span>
+    <span class="s2">"pressed-selected"</span><span class="p">:</span> <span class="s2">"#E11D48"</span><span class="p">,</span>
+<span class="p">}</span>
 
 <span class="n">LOWERS</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"`1234567890-=[]\;',./"</span>
 <span class="n">UPPERS</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">'~!@#$%^&amp;*()_+</span><span class="si">{}</span><span class="s1">|:"&lt;&gt;?'</span>
@@ -532,13 +541,29 @@ document.write(`
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    states : dict</span>
-<span class="sd">        A mapping of state names to image file paths.</span>
+<span class="sd">        A mapping of state names to what the button shows in that state. Each</span>
+<span class="sd">        value is either an image file path, or a dictionary describing a Lucide</span>
+<span class="sd">        icon: ``{"icon": "heart", "color": "#F43F5E"}``. ``"icon"`` is the icon</span>
+<span class="sd">        name without extension and ``"color"`` its color, in any form accepted by</span>
+<span class="sd">        :func:`~fury.colormap.normalize_colors`, defaulting to the Lucide grey.</span>
+<span class="sd">        In the ``"selected"`` and ``"pressed-selected"`` states the filled version</span>
+<span class="sd">        of the icon is shown, so a toggled icon button turns solid. Icons without</span>
+<span class="sd">        a distinct filled version, such as ``x``, look the same. An icon name that</span>
+<span class="sd">        already ends in ``-filled`` is used as given. The alpha of ``color`` is</span>
+<span class="sd">        ignored.</span>
 <span class="sd">    position : (float, float)</span>
 <span class="sd">        Absolute coordinates (x, y) for placement.</span>
 <span class="sd">    size : (int, int)</span>
 <span class="sd">        Width and height in pixels.</span>
 <span class="sd">    is_toggle : bool, optional</span>
 <span class="sd">        If True, the button behaves as a toggle switch.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a state dictionary has no ``"icon"`` key.</span>
+<span class="sd">    FileNotFoundError</span>
+<span class="sd">        If a state dictionary names an icon that is not in the Lucide pack.</span>
 <span class="sd">    """</span>
 
 <div class="viewcode-block" id="TexturedButton2D.__init__">
@@ -551,12 +576,12 @@ document.write(`
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_textures</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">states</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Load state images into PyGfx textures.</span>
+<span class="sd">        Load state images and icons into PyGfx textures.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        states : dict</span>
-<span class="sd">            Dictionary of state names to image file paths.</span>
+<span class="sd">            Dictionary of state names to image file paths or icon dictionaries.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -564,8 +589,21 @@ document.write(`
 <span class="sd">            A dictionary containing loaded Texture objects.</span>
 <span class="sd">        """</span>
         <span class="n">loaded</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">states</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">loaded</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">load_image_texture</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">states</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="k">if</span> <span class="s2">"icon"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">state</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"State </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> has no 'icon' key: </span><span class="si">{</span><span class="n">state</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+                <span class="n">filled</span> <span class="o">=</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"selected"</span><span class="p">,</span> <span class="s2">"pressed-selected"</span><span class="p">)</span>
+                <span class="n">icon</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"icon"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">filled</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">icon</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"-filled"</span><span class="p">):</span>
+                    <span class="n">icon</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">icon</span><span class="si">}</span><span class="s2">-filled"</span>
+                <span class="n">glyph</span> <span class="o">=</span> <span class="n">_lucide_glyph</span><span class="p">(</span><span class="n">icon</span><span class="p">)</span>
+                <span class="n">glyph</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span>
+                    <span class="n">normalize_colors</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"color"</span><span class="p">,</span> <span class="n">ICON_COLOR</span><span class="p">))[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">3</span><span class="p">]</span> <span class="o">*</span> <span class="mi">255</span>
+                <span class="p">)</span>
+                <span class="n">loaded</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">Texture</span><span class="p">(</span><span class="n">glyph</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">generate_mipmaps</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">loaded</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">load_image_texture</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">loaded</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -592,6 +630,112 @@ document.write(`
             <span class="n">tint</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_pressed</span> <span class="k">else</span> <span class="p">(</span><span class="mf">0.8</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_hovered</span> <span class="k">else</span> <span class="mf">1.0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">child</span><span class="o">.</span><span class="n">color</span> <span class="o">=</span> <span class="p">(</span><span class="n">tint</span><span class="p">,</span> <span class="n">tint</span><span class="p">,</span> <span class="n">tint</span><span class="p">)</span></div>
 </div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lucide_glyph</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Load a Lucide icon as a white glyph whose alpha channel is its coverage.</span>
+
+<span class="sd">    The pack stores each icon in a fixed grey. The white glyph lets the material</span>
+<span class="sd">    color, which multiplies the texture, set the displayed color exactly.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name : str</span>
+<span class="sd">        Lucide icon name without extension, e.g. ``"house"``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        RGBA ``uint8`` image of the icon with RGB set to 255.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    FileNotFoundError</span>
+<span class="sd">        If the pack has no icon called ``name``.</span>
+<span class="sd">    """</span>
+    <span class="n">icon</span> <span class="o">=</span> <span class="n">load_image</span><span class="p">(</span><span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.png"</span><span class="p">))</span>
+    <span class="n">glyph</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">icon</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span>
+    <span class="n">glyph</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">icon</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">glyph</span>
+
+
+<div class="viewcode-block" id="Icon2D">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Icon2D">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Icon2D</span><span class="p">(</span><span class="n">ImageContainer2D</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Display a Lucide icon selected by name.</span>
+
+<span class="sd">    The icons come from the Lucide pack that FURY downloads on first use, see</span>
+<span class="sd">    https://lucide.dev/icons for the available names.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name : str</span>
+<span class="sd">        Lucide icon name without extension, e.g. ``"house"`` or ``"arrow-up"``.</span>
+<span class="sd">    position : (float, float), optional</span>
+<span class="sd">        Absolute coordinates (x, y) of the top-left corner of the icon.</span>
+<span class="sd">    size : (int, int), optional</span>
+<span class="sd">        Width and height in pixels of the icon.</span>
+<span class="sd">    color : str, tuple, list or ndarray, optional</span>
+<span class="sd">        Color of the icon strokes in any form accepted by</span>
+<span class="sd">        :func:`~fury.colormap.normalize_colors`, such as a hex string or RGB</span>
+<span class="sd">        values in [0, 1] or [0, 255]. The default is the Lucide dark grey. The</span>
+<span class="sd">        alpha of an RGBA color is ignored.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name : str</span>
+<span class="sd">        Name of the displayed icon. Assigning a new name swaps the icon.</span>
+<span class="sd">    color : (float, float, float)</span>
+<span class="sd">        Color of the icon strokes. Assigning a new color, in any form accepted</span>
+<span class="sd">        by :func:`~fury.colormap.normalize_colors`, recolors the icon.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    FileNotFoundError</span>
+<span class="sd">        If ``name`` is not an icon of the Lucide pack.</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="Icon2D.__init__">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Icon2D.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mi">24</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">ICON_COLOR</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the icon."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">_lucide_glyph</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">size</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">color</span> <span class="o">=</span> <span class="n">color</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">name</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the name of the displayed icon.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        str</span>
+<span class="sd">            Lucide icon name without extension.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
+
+    <span class="nd">@name</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Display another Lucide icon.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        name : str</span>
+<span class="sd">            Lucide icon name without extension.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        FileNotFoundError</span>
+<span class="sd">            If ``name`` is not an icon of the Lucide pack.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_img</span><span class="p">(</span><span class="n">_lucide_glyph</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">name</span></div>
 
 
 
@@ -986,28 +1130,31 @@ document.write(`
         <span class="p">)</span>
 
         <span class="n">icon_play_pause</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"play3.png"</span><span class="p">),</span>
-            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"pause2.png"</span><span class="p">),</span>
+            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"play-filled.png"</span><span class="p">),</span>
+            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"pause-filled.png"</span><span class="p">),</span>
         <span class="p">}</span>
         <span class="n">icon_loop</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"checkmark.png"</span><span class="p">),</span>
-            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"infinite.png"</span><span class="p">),</span>
+            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"check.png"</span><span class="p">),</span>
+            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"infinity.png"</span><span class="p">),</span>
         <span class="p">}</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_play_pause_btn</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
             <span class="n">states</span><span class="o">=</span><span class="n">icon_play_pause</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">),</span> <span class="n">is_toggle</span><span class="o">=</span><span class="kc">True</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_stop_btn</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
-            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"stop2.png"</span><span class="p">)},</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
+            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"square-filled.png"</span><span class="p">)},</span>
+            <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_loop_btn</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
             <span class="n">states</span><span class="o">=</span><span class="n">icon_loop</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">),</span> <span class="n">is_toggle</span><span class="o">=</span><span class="kc">True</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_speed_up_btn</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
-            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"plus.png"</span><span class="p">)},</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"plus.png"</span><span class="p">)},</span>
+            <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_slow_down_btn</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
-            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"minus.png"</span><span class="p">)},</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"minus.png"</span><span class="p">)},</span>
+            <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">25</span><span class="p">),</span>
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_progress_bar</span> <span class="o">=</span> <span class="n">LineSlider2D</span><span class="p">(</span>
@@ -1023,9 +1170,9 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_play_pause_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stop_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">45</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loop_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_slow_down_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">125</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">speed_text</span><span class="p">,</span> <span class="p">(</span><span class="mi">157</span><span class="p">,</span> <span class="mi">15</span><span class="p">),</span> <span class="n">anchor</span><span class="o">=</span><span class="s2">"center"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_speed_up_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">195</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_slow_down_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">120</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">speed_text</span><span class="p">,</span> <span class="p">(</span><span class="mi">165</span><span class="p">,</span> <span class="mi">22</span><span class="p">),</span> <span class="n">anchor</span><span class="o">=</span><span class="s2">"center"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_speed_up_btn</span><span class="p">,</span> <span class="p">(</span><span class="mi">185</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_play_pause_btn</span><span class="o">.</span><span class="n">on_clicked</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_play_pause_callback</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_stop_btn</span><span class="o">.</span><span class="n">on_clicked</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
@@ -2894,19 +3041,21 @@ document.write(`
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_toggle_icon_states</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_toggle_icon_states</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">selected_name</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build the four-state texture mapping for a toggle icon.</span>
 
-<span class="sd">    Uses the ``new_icons`` set, which provides an idle and a pressed image for</span>
-<span class="sd">    both the unselected and selected states of ``name`` (e.g. ``"checkbox"`` or</span>
-<span class="sd">    ``"circle"``): ``name.png``, ``name-selected.png``, ``name-pressed.png`` and</span>
-<span class="sd">    ``name-pressed-selected.png``.</span>
+<span class="sd">    Uses the Lucide icon pack, which provides an idle (``#444444``) and a pressed</span>
+<span class="sd">    (``#BBBBBB``) variant of both the unselected glyph ``name`` and the selected</span>
+<span class="sd">    glyph ``selected_name``: ``name.png``, ``selected_name.png``,</span>
+<span class="sd">    ``name-pressed.png`` and ``selected_name-pressed.png``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    name : str</span>
-<span class="sd">        Base name of the icon in the ``new_icons`` set.</span>
+<span class="sd">        Lucide icon name of the unselected glyph, e.g. ``"square"``.</span>
+<span class="sd">    selected_name : str</span>
+<span class="sd">        Lucide icon name of the selected glyph, e.g. ``"square-check"``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -2915,12 +3064,10 @@ document.write(`
 <span class="sd">        ``"pressed-selected"`` to icon file paths.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">{</span>
-        <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"new_icons"</span><span class="p">,</span> <span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.png"</span><span class="p">),</span>
-        <span class="s2">"selected"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"new_icons"</span><span class="p">,</span> <span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">-selected.png"</span><span class="p">),</span>
-        <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"new_icons"</span><span class="p">,</span> <span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">-pressed.png"</span><span class="p">),</span>
-        <span class="s2">"pressed-selected"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span>
-            <span class="n">style</span><span class="o">=</span><span class="s2">"new_icons"</span><span class="p">,</span> <span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">-pressed-selected.png"</span>
-        <span class="p">),</span>
+        <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.png"</span><span class="p">),</span>
+        <span class="s2">"selected"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">selected_name</span><span class="si">}</span><span class="s2">.png"</span><span class="p">),</span>
+        <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">-pressed.png"</span><span class="p">),</span>
+        <span class="s2">"pressed-selected"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">selected_name</span><span class="si">}</span><span class="s2">-pressed.png"</span><span class="p">),</span>
     <span class="p">}</span>
 
 
@@ -3014,8 +3161,9 @@ document.write(`
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Build the toggle-button icon states for this group.</span>
 
-<span class="sd">        The base implementation returns the checkbox icons. Subclasses override</span>
-<span class="sd">        this to provide their own icons, e.g. the radio button's circle icons.</span>
+<span class="sd">        The base implementation returns the Lucide ``square`` and ``square-check``</span>
+<span class="sd">        icons. Subclasses override this to provide their own icons, e.g. the radio</span>
+<span class="sd">        button's circle icons.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -3023,7 +3171,7 @@ document.write(`
 <span class="sd">            Mapping of state names to icon file paths, as returned by</span>
 <span class="sd">            :func:`_toggle_icon_states`.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">_toggle_icon_states</span><span class="p">(</span><span class="s2">"checkbox"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_toggle_icon_states</span><span class="p">(</span><span class="s2">"square"</span><span class="p">,</span> <span class="s2">"square-check"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Set up this UI component."""</span>
@@ -3398,10 +3546,10 @@ document.write(`
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_button_states</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Build the radio button's circle icon states.</span>
+<span class="sd">        Build the radio button's Lucide circle icon states.</span>
 
-<span class="sd">        The ``circle`` icons show a ring when unselected and a ring with a</span>
-<span class="sd">        filled center dot when selected.</span>
+<span class="sd">        The ``circle`` icon shows a ring when unselected and ``circle-dot`` a ring</span>
+<span class="sd">        with a filled center dot when selected.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -3409,7 +3557,7 @@ document.write(`
 <span class="sd">            Mapping of state names to icon file paths, as returned by</span>
 <span class="sd">            :func:`_toggle_icon_states`.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">_toggle_icon_states</span><span class="p">(</span><span class="s2">"circle"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_toggle_icon_states</span><span class="p">(</span><span class="s2">"circle"</span><span class="p">,</span> <span class="s2">"circle-dot"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_handle_option_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -3549,8 +3697,8 @@ document.write(`
         <span class="p">)</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate_layout</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_icon_files</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-down.png"</span><span class="p">),</span>
-            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-up.png"</span><span class="p">),</span>
+            <span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-chevron-down.png"</span><span class="p">),</span>
+            <span class="s2">"pressed"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-chevron-up.png"</span><span class="p">),</span>
         <span class="p">}</span>
 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">,</span> <span class="n">z_order</span><span class="o">=</span><span class="n">z_order</span><span class="p">)</span></div>
@@ -5389,6 +5537,12 @@ document.write(`
 <span class="sd">        Width of the border in pixels.</span>
 <span class="sd">    maintain_aspect : bool, optional</span>
 <span class="sd">        If True, the image is scaled to maintain its aspect ratio.</span>
+<span class="sd">    actions : sequence of str, optional</span>
+<span class="sd">        Lucide icon names shown as a row of icon buttons at the bottom of the</span>
+<span class="sd">        card, for example ``["heart", "bookmark"]``, each one unique. Each is a</span>
+<span class="sd">        toggle button, see the ``actions`` attribute to react to clicks. The card</span>
+<span class="sd">        must be wide enough for the buttons and tall enough for the row below its</span>
+<span class="sd">        texts.</span>
 <span class="sd">    z_order : int, optional</span>
 <span class="sd">        The stacking priority of the card.</span>
 
@@ -5402,6 +5556,14 @@ document.write(`
 <span class="sd">        Displays the body text on the card.</span>
 <span class="sd">    panel : :class:`Panel2D`</span>
 <span class="sd">        The background panel that holds all card elements.</span>
+<span class="sd">    actions : dict</span>
+<span class="sd">        Maps each action icon name to its :class:`TexturedButton2D`. Empty when the</span>
+<span class="sd">        card has no actions.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``actions`` has repeated names, or the card is too small for them.</span>
 <span class="sd">    """</span>
 
 <div class="viewcode-block" id="Card2D.__init__">
@@ -5424,9 +5586,14 @@ document.write(`
         <span class="n">border_color</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
         <span class="n">border_width</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
         <span class="n">maintain_aspect</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">actions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">z_order</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Initialize the Card2D instance."""</span>
+        <span class="c1"># The layout depends on the number of actions before the buttons exist.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">actions</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Card actions must be unique, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_drag_offset</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">image_path</span> <span class="o">=</span> <span class="n">image_path</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_extension</span> <span class="o">=</span> <span class="n">get_extension</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">image_path</span><span class="p">)</span>
@@ -5507,6 +5674,20 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">title_box</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">body_box</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">actions</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
+                <span class="n">states</span><span class="o">=</span><span class="p">{</span>
+                    <span class="n">state</span><span class="p">:</span> <span class="p">{</span><span class="s2">"icon"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"color"</span><span class="p">:</span> <span class="n">color</span><span class="p">}</span>
+                    <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="n">CARD_ACTION_COLORS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="p">},</span>
+                <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">CARD_ACTION_SIZE</span><span class="p">,</span> <span class="n">CARD_ACTION_SIZE</span><span class="p">),</span>
+                <span class="n">is_toggle</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">button</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="n">button</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">_setup_drag_events</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="p">)</span>
 
@@ -5562,10 +5743,9 @@ document.write(`
 <span class="sd">        size : (int, int)</span>
 <span class="sd">            Card size (width, height) in pixels.</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_image_size</span><span class="p">,</span> <span class="n">_title_box_size</span><span class="p">,</span> <span class="n">_body_box_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate_sizes</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">card_size</span> <span class="o">=</span> <span class="n">size</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">_image_size</span><span class="p">,</span> <span class="n">_title_box_size</span><span class="p">,</span> <span class="n">_body_box_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate_sizes</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
 
         <span class="n">bw</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">border_width</span><span class="p">)</span>
         <span class="n">img_h</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_image_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
@@ -5584,7 +5764,12 @@ document.write(`
 
         <span class="bp">self</span><span class="o">.</span><span class="n">image</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_image_size</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">title_box</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">_title_box_size</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">body_box</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">_body_box_size</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">body_box</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">_body_box_size</span><span class="p">)</span>
+
+        <span class="n">action_y</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="n">bw</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span> <span class="o">-</span> <span class="n">CARD_ACTION_SIZE</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">button</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="n">action_x</span> <span class="o">=</span> <span class="n">bw</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="p">(</span><span class="n">CARD_ACTION_SIZE</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">update_element</span><span class="p">(</span><span class="n">button</span><span class="p">,</span> <span class="p">(</span><span class="n">action_x</span><span class="p">,</span> <span class="n">action_y</span><span class="p">))</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_actors_position</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -5748,6 +5933,12 @@ document.write(`
 <span class="sd">        tuple</span>
 <span class="sd">            Tuple of (image_size, title_box_size, body_box_size) where each</span>
 <span class="sd">            is a tuple of (width, height) in pixels.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If the card has actions and is too narrow for their buttons or too</span>
+<span class="sd">            short for the row below its texts.</span>
 <span class="sd">        """</span>
         <span class="n">_width</span><span class="p">,</span> <span class="n">_height</span> <span class="o">=</span> <span class="n">size</span>
         <span class="n">bw</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">border_width</span><span class="p">)</span>
@@ -5757,7 +5948,20 @@ document.write(`
         <span class="n">image_size</span> <span class="o">=</span> <span class="p">(</span><span class="n">img_w</span><span class="p">,</span> <span class="n">img_h</span><span class="p">)</span>
 
         <span class="n">text_area_w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_width</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">remaining_h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_height</span> <span class="o">-</span> <span class="n">img_h</span> <span class="o">-</span> <span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">footer_h</span> <span class="o">=</span> <span class="n">CARD_ACTION_SIZE</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span> <span class="o">+</span> <span class="n">bw</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="n">remaining_h</span> <span class="o">=</span> <span class="n">_height</span> <span class="o">-</span> <span class="n">img_h</span> <span class="o">-</span> <span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span> <span class="o">-</span> <span class="n">footer_h</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="p">:</span>
+            <span class="n">actions_w</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">CARD_ACTION_SIZE</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">)</span>
+                <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span>
+                <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">bw</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">_width</span> <span class="o">&lt;</span> <span class="n">actions_w</span> <span class="ow">or</span> <span class="n">remaining_h</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Card size </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">size</span><span class="p">)</span><span class="si">}</span><span class="s2"> is too small for its "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_action_names</span><span class="p">)</span><span class="si">}</span><span class="s2"> actions."</span>
+                <span class="p">)</span>
+        <span class="n">remaining_h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">remaining_h</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
 
         <span class="n">title_h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">remaining_h</span> <span class="o">*</span> <span class="mf">0.25</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">body_h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">remaining_h</span> <span class="o">-</span> <span class="n">title_h</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -5862,10 +6066,10 @@ document.write(`
 
         <span class="bp">self</span><span class="o">.</span><span class="n">textbox</span> <span class="o">=</span> <span class="n">TextBox2D</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_column</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_line</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">increment_button</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
-            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-up.png"</span><span class="p">)}</span>
+            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-chevron-up.png"</span><span class="p">)}</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">decrement_button</span> <span class="o">=</span> <span class="n">TexturedButton2D</span><span class="p">(</span>
-            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-down.png"</span><span class="p">)}</span>
+            <span class="n">states</span><span class="o">=</span><span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="n">read_viz_icons</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="s2">"circle-chevron-down.png"</span><span class="p">)}</span>
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">panel</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">textbox</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>

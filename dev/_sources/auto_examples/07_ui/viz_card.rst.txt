@@ -22,38 +22,47 @@
 Card2D
 ======
 
-This example demonstrates the ``Card2D`` UI element.
+This example demonstrates the ``Card2D`` UI element. A card stacks an image, a
+title and a body text on a background panel, with an optional row of icon
+buttons at the bottom, like the cards of many websites with a heart to like and
+a bookmark to save. Cards can be dragged around the window with the mouse
+unless ``draggable`` is set to False.
 
-.. GENERATED FROM PYTHON SOURCE LINES 10-11
-
-First, let's import the necessary modules.
-
-.. GENERATED FROM PYTHON SOURCE LINES 11-16
-
-.. code-block:: Python
-
-
-    from fury.ui import Card2D
-    from fury.window import Scene, ShowManager
-    from fury.data import fetch_viz_icons, read_viz_icons
-
-
-
-
-
-
-
+The card images are the sky pictures of FURY's skybox dataset. The action icons
+come from the Lucide pack. Both are downloaded the first time they are needed.
 
 .. GENERATED FROM PYTHON SOURCE LINES 17-18
 
-Fetch the bundled icon set so we can use them as card images.
+First, let's import the necessary modules.
 
-.. GENERATED FROM PYTHON SOURCE LINES 18-21
+.. GENERATED FROM PYTHON SOURCE LINES 18-23
 
 .. code-block:: Python
 
 
-    fetch_viz_icons()
+    from fury.data import fetch_viz_cubemaps, read_viz_cubemap
+    from fury.ui import Card2D, TextBlock2D
+    from fury.window import Scene, ShowManager
+
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 24-26
+
+Fetch the skybox pictures to use as card images. ``read_viz_cubemap`` returns
+the paths of the six faces of the skybox.
+
+.. GENERATED FROM PYTHON SOURCE LINES 26-30
+
+.. code-block:: Python
+
+
+    fetch_viz_cubemaps()
+    sun, golden_sky, _, storm, _, _ = read_viz_cubemap("skybox")
 
 
 
@@ -63,23 +72,21 @@ Fetch the bundled icon set so we can use them as card images.
 
  .. code-block:: none
 
-    Data size is approximately 12KB
-    Dataset is already in place. If you want to fetch it again please first remove the folder /home/runner/.fury/icons 
-
-    ({'icomoon.tar.gz': ('https://github.com/fury-gl/fury-data/raw/refs/heads/master/icons/icomoon.tar.gz', 'BC1FEEA6F58BA3601D6A0B029EB8DFC5F352E21F2A16BA41099A96AA3F5A4735')}, '/home/runner/.fury/icons')
+    Dataset is already in place. If you want to fetch it again please first remove the folder /home/runner/.fury/cubemaps 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 22-23
 
-Create a Scene.
+.. GENERATED FROM PYTHON SOURCE LINES 31-32
 
-.. GENERATED FROM PYTHON SOURCE LINES 23-26
+Create a Scene with a soft background.
+
+.. GENERATED FROM PYTHON SOURCE LINES 32-35
 
 .. code-block:: Python
 
 
-    scene = Scene()
+    scene = Scene(background="#F1F3FB")
 
 
 
@@ -88,33 +95,32 @@ Create a Scene.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 27-31
+.. GENERATED FROM PYTHON SOURCE LINES 36-42
 
-**Card 1 – Custom colors and a border.**
+**Card 1 - Actions.**
 
-Demonstrates ``bg_color``, ``title_color``, ``body_color``,
-``border_color``, and ``border_width``.
+``actions`` takes Lucide icon names. Each one becomes a toggle button in the
+``actions`` dictionary of the card. A toggled button is highlighted, which
+suits a like or a save. A share button is not a toggle, so we turn that off.
+The colors accept a hex string or RGB values in [0, 1] or [0, 255].
 
-.. GENERATED FROM PYTHON SOURCE LINES 31-48
+.. GENERATED FROM PYTHON SOURCE LINES 42-56
 
 .. code-block:: Python
 
-
-    home_file_path = read_viz_icons(fname="home3.png")
 
     card_1 = Card2D(
-        home_file_path,
-        title_text="Styled Card",
-        body_text="Has custom background, text colors, and a coloured border.",
-        position=(290, 420),
-        size=(250, 280),
-        bg_color=(0.15, 0.15, 0.25),
-        title_color=(0.4, 0.8, 1.0),
-        body_color=(0.85, 0.85, 0.95),
-        border_color=(0.0, 0.9, 0.9),
-        border_width=4,
+        golden_sky,
+        title_text="Above the Clouds",
+        body_text="A calm evening sky with a golden horizon.",
+        position=(30, 50),
+        size=(220, 400),
+        bg_color="#E7E5FF",
+        title_color="#2B2A4C",
+        body_color="#5B5A7A",
+        actions=["heart", "bookmark", "share-2"],
     )
-    scene.add(card_1)
+    card_1.actions["share-2"].is_toggle = False
 
 
 
@@ -123,28 +129,107 @@ Demonstrates ``bg_color``, ``title_color``, ``body_color``,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 49-52
+.. GENERATED FROM PYTHON SOURCE LINES 57-59
 
-**Card 2 – Non-draggable card.**
+``on_clicked`` is called with the button each time it is clicked. We use it
+to report the state of the heart in a ``TextBlock2D``.
 
-Setting ``draggable=False`` locks the card in place.
-
-.. GENERATED FROM PYTHON SOURCE LINES 52-66
+.. GENERATED FROM PYTHON SOURCE LINES 59-83
 
 .. code-block:: Python
 
 
-    like_file_path = read_viz_icons(fname="like.png")
+    status = TextBlock2D(
+        text="Click the heart.",
+        font_size=18,
+        color="#2B2A4C",
+        position=(30, 20),
+        dynamic_bbox=True,
+    )
+
+
+    def show_like(button):
+        """
+        Report whether the card is liked.
+
+        Parameters
+        ----------
+        button : TexturedButton2D
+            The clicked heart button.
+        """
+        status.message = "Liked Above the Clouds" if button.toggled else "Like removed"
+
+
+    card_1.actions["heart"].on_clicked = show_like
+
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 84-89
+
+**Card 2 - A different look.**
+
+``border_color`` and ``border_width`` (in pixels) draw a frame around the card.
+``image_scale`` is the fraction of the card height taken by the image and
+``padding`` the space in pixels between the elements.
+
+.. GENERATED FROM PYTHON SOURCE LINES 89-107
+
+.. code-block:: Python
+
 
     card_2 = Card2D(
-        like_file_path,
-        title_text="Locked Card",
-        body_text="This card cannot be dragged (draggable=False).",
-        position=(290, 100),
-        size=(250, 280),
+        sun,
+        title_text="Golden Hour",
+        body_text="Warm tones with a thin frame around the card.",
+        position=(280, 50),
+        size=(220, 400),
+        image_scale=0.55,
+        padding=16,
+        bg_color="#FFF1E6",
+        title_color="#7A3E00",
+        body_color="#9A6B3D",
+        border_color="#FFB066",
+        border_width=3,
+        actions=["heart", "message-circle"],
+    )
+    card_2.actions["message-circle"].is_toggle = False
+
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 108-112
+
+**Card 3 - A locked card.**
+
+Setting ``draggable=False`` locks the card in place. The texts of a card can
+be changed after it is created.
+
+.. GENERATED FROM PYTHON SOURCE LINES 112-126
+
+.. code-block:: Python
+
+
+    card_3 = Card2D(
+        storm,
+        title_text="Eye of the Storm",
+        body_text="This card cannot be dragged.",
+        position=(530, 50),
+        size=(220, 400),
+        bg_color="#E8EEF4",
+        title_color="#1F3A52",
+        body_color="#4C6A85",
         draggable=False,
     )
-    scene.add(card_2)
+    card_3.body = "This card cannot be dragged (draggable=False)."
 
 
 
@@ -153,20 +238,36 @@ Setting ``draggable=False`` locks the card in place.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 127-128
 
-.. GENERATED FROM PYTHON SOURCE LINES 67-68
+Add everything to the scene.
+
+.. GENERATED FROM PYTHON SOURCE LINES 128-131
+
+.. code-block:: Python
+
+
+    scene.add(card_1, card_2, card_3, status)
+
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 132-133
 
 Create and start the ShowManager.
 
-.. GENERATED FROM PYTHON SOURCE LINES 68-76
+.. GENERATED FROM PYTHON SOURCE LINES 133-140
 
 .. code-block:: Python
 
 
-    current_size = (830, 730)
     show_manager = ShowManager(
         scene=scene,
-        size=current_size,
+        size=(780, 480),
         title="FURY Card2D Example",
     )
     show_manager.start()
@@ -185,7 +286,7 @@ Create and start the ShowManager.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.286 seconds)
+   **Total running time of the script:** (0 minutes 0.562 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07_ui_viz_card.py:
