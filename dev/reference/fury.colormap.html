@@ -11,12 +11,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://fury.gl/latest/reference/fury.colormap.html" />
 <meta property="og:site_name" content="FURY" />
-<meta property="og:description" content="Colormaps module. cc: ss: boys2rgb: orient2rgb: line_colors: get_cmap: create_colormap: distinguishable_colormap: hex_to_rgb: normalize_colors: colors_to_uint8: rgb2hsv: hsv2rgb: xyz2rgb: rgb2xyz: ..." />
+<meta property="og:description" content="Colormaps module. cc: ss: boys2rgb: orient2rgb: line_colors: get_cmap: create_colormap: scalars_to_lut_indices: map_scalars_to_lut: distinguishable_colormap: hex_to_rgb: normalize_colors: colors_to..." />
 <meta property="og:image" content="https://fury.gl/latest/_static/images/text-logo.png" />
 <meta property="og:image:alt" content="FURY" />
-<meta name="description" content="Colormaps module. cc: ss: boys2rgb: orient2rgb: line_colors: get_cmap: create_colormap: distinguishable_colormap: hex_to_rgb: normalize_colors: colors_to_uint8: rgb2hsv: hsv2rgb: xyz2rgb: rgb2xyz: ..." />
+<meta name="description" content="Colormaps module. cc: ss: boys2rgb: orient2rgb: line_colors: get_cmap: create_colormap: scalars_to_lut_indices: map_scalars_to_lut: distinguishable_colormap: hex_to_rgb: normalize_colors: colors_to..." />
 
-    <title>colormap &#8212; FURY 2.2.0.dev63+gaf261ab06 documentation</title>
+    <title>colormap &#8212; FURY 2.2.0.dev65+g5a85899dc documentation</title>
   
   
   
@@ -51,7 +51,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=32ae3aae"></script>
+    <script src="../_static/documentation_options.js?v=29f763b0"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -522,8 +522,14 @@ document.write(`
 <tr class="row-even"><td><p><a class="reference internal" href="#fury.colormap.get_cmap" title="fury.colormap.get_cmap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_cmap</span></code></a>(name)</p></td>
 <td><p>Create a colormap callable similar to matplotlib.pyplot.get_cmap.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fury.colormap.create_colormap" title="fury.colormap.create_colormap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">create_colormap</span></code></a>(v, *[, name, auto])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fury.colormap.create_colormap" title="fury.colormap.create_colormap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">create_colormap</span></code></a>(v, *[, name, auto, hsv_range])</p></td>
 <td><p>Create colors from a specific colormap.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fury.colormap.scalars_to_lut_indices" title="fury.colormap.scalars_to_lut_indices"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scalars_to_lut_indices</span></code></a>(values, clim, n_colors)</p></td>
+<td><p>Map scalar values to indices of an evenly spaced lookup table.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fury.colormap.map_scalars_to_lut" title="fury.colormap.map_scalars_to_lut"><code class="xref py py-obj docutils literal notranslate"><span class="pre">map_scalars_to_lut</span></code></a>(values, clim, lut)</p></td>
+<td><p>Map scalar values to the colors of an evenly spaced lookup table.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fury.colormap.distinguishable_colormap" title="fury.colormap.distinguishable_colormap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">distinguishable_colormap</span></code></a>(*[, bg, exclude, ...])</p></td>
 <td><p>Generate colors that are maximally perceptually distinct.</p></td>
@@ -729,32 +735,106 @@ behavior for use when matplotlib is not available.</p>
 <h2>create_colormap<a class="headerlink" href="#create-colormap" title="Link to this heading">#</a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="fury.colormap.create_colormap">
-<span class="sig-prename descclassname"><span class="pre">fury.colormap.</span></span><span class="sig-name descname"><span class="pre">create_colormap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'plasma'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">auto</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/fury/colormap.html#create_colormap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fury.colormap.create_colormap" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fury.colormap.</span></span><span class="sig-name descname"><span class="pre">create_colormap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'plasma'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">auto</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hsv_range</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/fury/colormap.html#create_colormap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fury.colormap.create_colormap" title="Link to this definition">#</a></dt>
 <dd><p>Create colors from a specific colormap.</p>
 <p>Creates an array of shape (N,3) where every row gives the corresponding
 r,g,b value. The colormaps used are similar to those of matplotlib.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>v</strong> (<em>(</em><em>N</em><em>,</em><em>) </em><em>array</em>) – Vector of values to be mapped to RGB colors according to colormap.</p></li>
+<li><p><strong>v</strong> (<em>ndarray</em>) – Values to map to RGB colors. Must be 1D unless <code class="docutils literal notranslate"><span class="pre">hsv_range</span></code> is given.</p></li>
 <li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the colormap. Currently implemented: ‘jet’, ‘blues’,
 ‘accent’, ‘bone’ and matplotlib colormaps if matplotlib is
 installed. For example, we suggest using ‘plasma’, ‘viridis’ or
-‘inferno’. Default is ‘plasma’.</p></li>
-<li><p><strong>auto</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, v is interpolated to [0, 1] from v.min() to v.max().
-Default is True.</p></li>
+‘inferno’. Ignored when <code class="docutils literal notranslate"><span class="pre">hsv_range</span></code> is given.</p></li>
+<li><p><strong>auto</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, v is interpolated to [0, 1] from v.min() to v.max().</p></li>
+<li><p><strong>hsv_range</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><em>three</em><em> (</em><em>low</em><em>, </em><em>high</em><em>) </em><em>pairs</em><em>, </em><em>optional</em>) – Hue, saturation and value ramps, each in [0, 1], from <code class="docutils literal notranslate"><span class="pre">v</span> <span class="pre">=</span> <span class="pre">0</span></code> to
+<code class="docutils literal notranslate"><span class="pre">v</span> <span class="pre">=</span> <span class="pre">1</span></code>. Replaces <code class="docutils literal notranslate"><span class="pre">name</span></code> when given.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Array of RGB colors corresponding to the input values.</p>
+<dd class="field-even"><p>RGB colors corresponding to the input values; N-D shapes only with
+<code class="docutils literal notranslate"><span class="pre">hsv_range</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>ndarray, shape (N, 3)</p>
+<dd class="field-odd"><p>ndarray, shape (N, 3) or v.shape + (3,)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">hsv_range</span></code> is not three ramps, if <code class="docutils literal notranslate"><span class="pre">v</span></code> is not 1D for a named
+    colormap, or if the named colormap does not exist.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <p>FURY supports a few colormaps for those who do not use Matplotlib, for
 more colormaps consider downloading Matplotlib (see matplotlib.org).</p>
+</dd></dl>
+
+</section>
+<section id="scalars-to-lut-indices">
+<h2>scalars_to_lut_indices<a class="headerlink" href="#scalars-to-lut-indices" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="fury.colormap.scalars_to_lut_indices">
+<span class="sig-prename descclassname"><span class="pre">fury.colormap.</span></span><span class="sig-name descname"><span class="pre">scalars_to_lut_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_colors</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/fury/colormap.html#scalars_to_lut_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fury.colormap.scalars_to_lut_indices" title="Link to this definition">#</a></dt>
+<dd><p>Map scalar values to indices of an evenly spaced lookup table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>values</strong> (<em>array_like</em>) – Values outside <code class="docutils literal notranslate"><span class="pre">clim</span></code>, including infinities, are clipped to the first
+or last index.</p></li>
+<li><p><strong>clim</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Finite <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> mapped to the first and last index.</p></li>
+<li><p><strong>n_colors</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Number of lookup-table entries.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Lookup-table indices with the shape of <code class="docutils literal notranslate"><span class="pre">values</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray of <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">clim</span></code> is not finite or <code class="docutils literal notranslate"><span class="pre">low</span> <span class="pre">&gt;</span> <span class="pre">high</span></code>, if <code class="docutils literal notranslate"><span class="pre">n_colors</span></code> is lower
+    than 1, or if <code class="docutils literal notranslate"><span class="pre">values</span></code> contains NaN.</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p><code class="docutils literal notranslate"><span class="pre">clim</span></code> is split into <code class="docutils literal notranslate"><span class="pre">n_colors</span></code> equal-width bins, one per entry, so
+values are not rounded to the nearest entry. When <code class="docutils literal notranslate"><span class="pre">low</span> <span class="pre">==</span> <span class="pre">high</span></code> every
+value maps to the first index.</p>
+</dd></dl>
+
+</section>
+<section id="map-scalars-to-lut">
+<h2>map_scalars_to_lut<a class="headerlink" href="#map-scalars-to-lut" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="fury.colormap.map_scalars_to_lut">
+<span class="sig-prename descclassname"><span class="pre">fury.colormap.</span></span><span class="sig-name descname"><span class="pre">map_scalars_to_lut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lut</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/fury/colormap.html#map_scalars_to_lut"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fury.colormap.map_scalars_to_lut" title="Link to this definition">#</a></dt>
+<dd><p>Map scalar values to the colors of an evenly spaced lookup table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>values</strong> (<em>array_like</em>) – Values outside <code class="docutils literal notranslate"><span class="pre">clim</span></code> are clipped.</p></li>
+<li><p><strong>clim</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Finite <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> mapped to the first and last color.</p></li>
+<li><p><strong>lut</strong> (<em>ndarray</em><em>, </em><em>shape</em><em> (</em><em>M</em><em>, </em><em>3</em><em>)</em>) – RGB colors ordered from low to high values.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>RGB colors of <code class="docutils literal notranslate"><span class="pre">values</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray, shape values.shape + (3,)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">clim</span></code> is not finite or <code class="docutils literal notranslate"><span class="pre">low</span> <span class="pre">&gt;</span> <span class="pre">high</span></code>, if <code class="docutils literal notranslate"><span class="pre">lut</span></code> is empty, or if
+    <code class="docutils literal notranslate"><span class="pre">values</span></code> contains NaN.</p>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#fury.colormap.scalars_to_lut_indices" title="fury.colormap.scalars_to_lut_indices"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scalars_to_lut_indices</span></code></a></dt><dd><p>Lookup-table indices of scalar values.</p>
+</dd>
+</dl>
+</div>
 </dd></dl>
 
 </section>
@@ -1242,6 +1322,14 @@ This implementation might have been modified.</p>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#create-colormap">create_colormap</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fury.colormap.create_colormap"><code class="docutils literal notranslate"><span class="pre">create_colormap()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scalars-to-lut-indices">scalars_to_lut_indices</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fury.colormap.scalars_to_lut_indices"><code class="docutils literal notranslate"><span class="pre">scalars_to_lut_indices()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#map-scalars-to-lut">map_scalars_to_lut</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fury.colormap.map_scalars_to_lut"><code class="docutils literal notranslate"><span class="pre">map_scalars_to_lut()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#distinguishable-colormap">distinguishable_colormap</a><ul class="nav section-nav flex-column">
