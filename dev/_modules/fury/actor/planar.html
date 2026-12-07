@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.actor.planar &#8212; FURY 2.2.0.dev65+g5a85899dc documentation</title>
+    <title>fury.actor.planar &#8212; FURY 2.2.0.dev67+g7d1015c4d documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=29f763b0"></script>
+    <script src="../../../_static/documentation_options.js?v=ed454bb1"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -470,6 +470,7 @@ document.write(`
                    <h1>Source code for fury.actor.planar</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Planar actors for rendering 2D shapes in 3D space."""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -483,7 +484,7 @@ document.write(`
     <span class="n">create_point</span><span class="p">,</span>
     <span class="n">create_text</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_colors</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_colormap</span><span class="p">,</span> <span class="n">map_scalars_to_lut</span><span class="p">,</span> <span class="n">normalize_colors</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">buffer_to_geometry</span><span class="p">,</span>
     <span class="n">line_buffer_separator</span><span class="p">,</span>
@@ -502,6 +503,9 @@ document.write(`
 <span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fury.primitive</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.shader</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineProjectionComputeShader</span>
+
+<span class="n">_SCALAR_BAR_SAMPLES</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="n">_SCALAR_BAR_HSV_RANGE</span> <span class="o">=</span> <span class="p">((</span><span class="mi">2</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
 
 
 <div class="viewcode-block" id="square">
@@ -1308,6 +1312,150 @@ document.write(`
 
     <span class="n">obj</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="n">rot</span><span class="o">.</span><span class="n">as_quat</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">obj</span></div>
+
+
+
+<div class="viewcode-block" id="scalar_bar">
+<a class="viewcode-back" href="../../../reference/fury.actor.html#fury.actor.scalar_bar">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">scalar_bar</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">clim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="n">cmap</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">hsv_range</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">orientation</span><span class="o">=</span><span class="s2">"horizontal"</span><span class="p">,</span>
+    <span class="n">length</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
+    <span class="n">thickness</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+    <span class="n">num_ticks</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">tick_format</span><span class="o">=</span><span class="s2">".3g"</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">font_size</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span>
+    <span class="n">color</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mi">60</span><span class="p">),</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Create a color bar showing how scalar values map to colors.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    clim : tuple of float, optional</span>
+<span class="sd">        Scalar values ``(low, high)`` mapped to the first and last colors.</span>
+<span class="sd">    cmap : str, optional</span>
+<span class="sd">        Name of the colormap, as accepted by :func:`fury.colormap.create_colormap`.</span>
+<span class="sd">        Without ``cmap`` and ``hsv_range``, the bar runs from blue to red.</span>
+<span class="sd">    hsv_range : tuple of three (low, high) pairs, optional</span>
+<span class="sd">        Hue, saturation and value ramps, each in [0, 1], from the first to the</span>
+<span class="sd">        last color. Replaces ``cmap`` when given.</span>
+<span class="sd">    orientation : {"horizontal", "vertical"}, optional</span>
+<span class="sd">        Bar orientation. Low values are on the left or at the bottom.</span>
+<span class="sd">    length : float, optional</span>
+<span class="sd">        Bar length in pixels.</span>
+<span class="sd">    thickness : float, optional</span>
+<span class="sd">        Bar thickness in pixels.</span>
+<span class="sd">    num_ticks : int, optional</span>
+<span class="sd">        Number of evenly spaced tick labels, including both ends.</span>
+<span class="sd">    tick_format : str, optional</span>
+<span class="sd">        Format specification applied to each tick value.</span>
+<span class="sd">    title : str, optional</span>
+<span class="sd">        Text drawn above the bar.</span>
+<span class="sd">    font_size : float, optional</span>
+<span class="sd">        Font size of the labels in pixels.</span>
+<span class="sd">    color : tuple of float, optional</span>
+<span class="sd">        RGB color of the labels.</span>
+<span class="sd">    position : tuple of float, optional</span>
+<span class="sd">        Bottom-left corner of the bar in pixels from the bottom-left of the</span>
+<span class="sd">        screen viewport.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Group</span>
+<span class="sd">        Color bar to add to a screen's UI scene. Its ``map_values`` attribute</span>
+<span class="sd">        maps scalar values to the RGB colors of the bar, clipping values outside</span>
+<span class="sd">        ``clim``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``orientation``, ``clim``, ``num_ticks`` or ``hsv_range`` is invalid.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Add it with ``show_manager.screens[0].scene.ui_scene.add(bar)``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from fury import actor</span>
+<span class="sd">    &gt;&gt;&gt; bar = actor.scalar_bar(clim=(0, 100), title="Intensity")</span>
+
+<span class="sd">    With ``clim=(10000, 10001)`` the default format labels every tick</span>
+<span class="sd">    ``1e+04``. Use a fixed-point format to tell the ticks apart:</span>
+
+<span class="sd">    &gt;&gt;&gt; bar = actor.scalar_bar(clim=(10000, 10001), tick_format=".2f")</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">orientation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"horizontal"</span><span class="p">,</span> <span class="s2">"vertical"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"orientation must be 'horizontal' or 'vertical', got </span><span class="si">{</span><span class="n">orientation</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">clim</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">clim</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">low</span> <span class="o">&lt;</span> <span class="n">high</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"clim must be finite with low &lt; high, got </span><span class="si">{</span><span class="n">clim</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">num_ticks</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"num_ticks must be at least 2, got </span><span class="si">{</span><span class="n">num_ticks</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cmap</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">hsv_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">hsv_range</span> <span class="o">=</span> <span class="n">_SCALAR_BAR_HSV_RANGE</span>
+
+    <span class="n">horizontal</span> <span class="o">=</span> <span class="n">orientation</span> <span class="o">==</span> <span class="s2">"horizontal"</span>
+    <span class="n">colors</span> <span class="o">=</span> <span class="n">create_colormap</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">_SCALAR_BAR_SAMPLES</span><span class="p">),</span>
+        <span class="n">name</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span>
+        <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">hsv_range</span><span class="o">=</span><span class="n">hsv_range</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">num_colors</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">colors</span><span class="p">)</span>
+    <span class="n">gradient</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="n">colors</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">texel_size</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">length</span> <span class="o">/</span> <span class="n">num_colors</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="n">thickness</span><span class="p">,</span>
+        <span class="n">thickness</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="n">length</span> <span class="o">/</span> <span class="n">num_colors</span><span class="p">,</span>
+        <span class="mi">1</span><span class="p">,</span>
+    <span class="p">]</span>
+    <span class="n">gradient_actor</span> <span class="o">=</span> <span class="n">image</span><span class="p">(</span><span class="n">gradient</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
+    <span class="n">gradient_actor</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">texel_size</span>
+    <span class="c1"># Image texels are centered on integer coordinates; shift the first one</span>
+    <span class="c1"># so the bar starts exactly at the group origin.</span>
+    <span class="n">gradient_actor</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">texel_size</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">texel_size</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">0</span><span class="p">]</span>
+
+    <span class="n">bar</span> <span class="o">=</span> <span class="n">Group</span><span class="p">()</span>
+    <span class="n">bar</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="p">[</span><span class="n">position</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">position</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">bar</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">gradient_actor</span><span class="p">)</span>
+
+    <span class="n">margin</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">,</span> <span class="n">num_ticks</span><span class="p">)</span>
+    <span class="n">offsets</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">num_ticks</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">offsets</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">label_position</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="o">-</span><span class="n">margin</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="p">(</span><span class="n">thickness</span> <span class="o">+</span> <span class="n">margin</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+            <span class="n">text</span><span class="p">(</span>
+                <span class="nb">format</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">tick_format</span><span class="p">),</span>
+                <span class="n">colors</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>
+                <span class="n">position</span><span class="o">=</span><span class="n">label_position</span><span class="p">,</span>
+                <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+                <span class="n">anchor</span><span class="o">=</span><span class="s2">"top-center"</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="s2">"middle-left"</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">title</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">title_y</span> <span class="o">=</span> <span class="n">thickness</span> <span class="o">+</span> <span class="n">margin</span> <span class="k">if</span> <span class="n">horizontal</span> <span class="k">else</span> <span class="n">length</span> <span class="o">+</span> <span class="n">margin</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+            <span class="n">text</span><span class="p">(</span>
+                <span class="n">title</span><span class="p">,</span>
+                <span class="n">colors</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>
+                <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">title_y</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+                <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+                <span class="n">anchor</span><span class="o">=</span><span class="s2">"bottom-left"</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">bar</span><span class="o">.</span><span class="n">map_values</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">map_scalars_to_lut</span><span class="p">,</span> <span class="n">clim</span><span class="o">=</span><span class="n">clim</span><span class="p">,</span> <span class="n">lut</span><span class="o">=</span><span class="n">colors</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">bar</span></div>
 
 
 
