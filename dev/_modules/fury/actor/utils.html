@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.actor.utils &#8212; FURY 2.2.0.dev67+g7d1015c4d documentation</title>
+    <title>fury.actor.utils &#8212; FURY 2.2.0.dev70+g9a6cb5668 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=ed454bb1"></script>
+    <script src="../../../_static/documentation_options.js?v=b6c4e53a"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -471,6 +471,7 @@ document.write(`
 <span></span><span class="sd">"""Utility functions for manipulating actors in FURY."""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">sparse</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">AffineTransform</span><span class="p">,</span>
@@ -752,6 +753,63 @@ document.write(`
         <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">buffer</span><span class="o">.</span><span class="n">data</span><span class="p">)[</span><span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">gpu_buffer</span>
 
     <span class="k">return</span> <span class="n">gpu_buffer</span></div>
+
+
+
+<div class="viewcode-block" id="taubin_smooth">
+<a class="viewcode-back" href="../../../reference/fury.actor.html#fury.actor.taubin_smooth">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">taubin_smooth</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="n">faces</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">lam</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">mu</span><span class="o">=-</span><span class="mf">0.53</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Smooth a polygon mesh with Taubin (shrink-free) Laplacian smoothing.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    vertices : ndarray, shape (N, 3)</span>
+<span class="sd">        Mesh vertices.</span>
+<span class="sd">    faces : ndarray, shape (M, K)</span>
+<span class="sd">        Polygon vertex indices, e.g. triangles (K=3) or quads (K=4); each row</span>
+<span class="sd">        is a closed loop.</span>
+<span class="sd">    iterations : int</span>
+<span class="sd">        Number of smoothing passes.</span>
+<span class="sd">    lam : float, optional</span>
+<span class="sd">        Positive (shrinking) step.</span>
+<span class="sd">    mu : float, optional</span>
+<span class="sd">        Negative (inflating) step, slightly larger in magnitude than ``lam``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray, shape (N, 3)</span>
+<span class="sd">        Smoothed vertices, as a new float64 array.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Vertices that belong to no face are left unchanged.</span>
+<span class="sd">    """</span>
+    <span class="n">faces</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">faces</span><span class="p">)</span>
+    <span class="n">n_vertices</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">vertices</span><span class="p">)</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">faces</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">faces</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">adjacency</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">coo_matrix</span><span class="p">(</span>
+        <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">starts</span><span class="o">.</span><span class="n">size</span><span class="p">),</span>
+            <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">starts</span><span class="p">,</span> <span class="n">ends</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">ends</span><span class="p">,</span> <span class="n">starts</span><span class="p">))),</span>
+        <span class="p">),</span>
+        <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">n_vertices</span><span class="p">,</span> <span class="n">n_vertices</span><span class="p">),</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">tocsr</span><span class="p">()</span>
+    <span class="c1"># Shared edges are summed by tocsr; every neighbor must weigh the same.</span>
+    <span class="n">adjacency</span><span class="o">.</span><span class="n">data</span><span class="p">[:]</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">degree</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">adjacency</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">isolated</span> <span class="o">=</span> <span class="n">degree</span> <span class="o">==</span> <span class="mi">0</span>
+    <span class="c1"># A self-loop makes the neighbor mean of an isolated vertex be itself.</span>
+    <span class="n">adjacency</span> <span class="o">=</span> <span class="n">adjacency</span> <span class="o">+</span> <span class="n">sparse</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">isolated</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+    <span class="n">degree</span><span class="p">[</span><span class="n">isolated</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">neighbor_mean</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">degree</span><span class="p">)</span> <span class="o">@</span> <span class="n">adjacency</span>
+
+    <span class="n">smoothed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">iterations</span><span class="p">):</span>
+        <span class="n">smoothed</span> <span class="o">+=</span> <span class="n">lam</span> <span class="o">*</span> <span class="p">(</span><span class="n">neighbor_mean</span> <span class="o">@</span> <span class="n">smoothed</span> <span class="o">-</span> <span class="n">smoothed</span><span class="p">)</span>
+        <span class="n">smoothed</span> <span class="o">+=</span> <span class="n">mu</span> <span class="o">*</span> <span class="p">(</span><span class="n">neighbor_mean</span> <span class="o">@</span> <span class="n">smoothed</span> <span class="o">-</span> <span class="n">smoothed</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">smoothed</span></div>
 
 </pre></div>
 <div class="section ablog__blog_comments">
