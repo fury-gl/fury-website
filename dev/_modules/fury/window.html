@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.window &#8212; FURY 2.2.0.dev70+g9a6cb5668 documentation</title>
+    <title>fury.window &#8212; FURY 2.2.0.dev75+ga2f5611dc documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=b6c4e53a"></script>
+    <script src="../../_static/documentation_options.js?v=27101de0"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -990,8 +990,10 @@ document.write(`
         <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">GfxScene</span><span class="p">)</span> <span class="ow">and</span> <span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># type: ignore [misc]</span>
     <span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">has_object</span> <span class="ow">and</span> <span class="n">target</span><span class="o">.</span><span class="n">get_world_bounding_sphere</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">camera</span><span class="o">.</span><span class="n">show_object</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">view_dir</span><span class="o">=</span><span class="n">view_dir</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="n">view_up</span><span class="p">)</span>
+    <span class="n">bounding_sphere</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">get_world_bounding_sphere</span><span class="p">()</span> <span class="k">if</span> <span class="n">has_object</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">if</span> <span class="n">bounding_sphere</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">camera</span><span class="o">.</span><span class="n">show_object</span><span class="p">(</span><span class="n">bounding_sphere</span><span class="p">,</span> <span class="n">view_dir</span><span class="o">=</span><span class="n">view_dir</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="n">view_up</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">camera</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
@@ -999,32 +1001,6 @@ document.write(`
         <span class="k">if</span> <span class="n">view_up</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">reference_up</span> <span class="o">=</span> <span class="n">view_up</span></div>
 
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_scene_center</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">scene</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Center of scene using the bounding box.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    camera : Camera</span>
-<span class="sd">        The camera object looking at the scene.</span>
-<span class="sd">    scene : Scene</span>
-<span class="sd">        Scene used for calculating the center.</span>
-<span class="sd">        If the scene is empty, the center is calculated based on the camera position and</span>
-<span class="sd">        forward direction.</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    ndarray</span>
-<span class="sd">        The center of the scene as a 3D numpy array.</span>
-<span class="sd">    """</span>
-    <span class="n">bbox</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">main_scene</span><span class="o">.</span><span class="n">get_world_bounding_box</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">bbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">bbox</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">bbox</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">bbox</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-
-    <span class="n">camera_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">camera_pos</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_reference_up_for_axis</span><span class="p">(</span><span class="n">axis_dir</span><span class="p">):</span>
@@ -1051,14 +1027,35 @@ document.write(`
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_viewing_from</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Check whether the camera already looks at the scene from an axis direction.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    camera : Camera</span>
+<span class="sd">        The PyGfx camera to check.</span>
+<span class="sd">    axis_direction : ndarray</span>
+<span class="sd">        Unit vector of the axis direction.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        True if the camera looks along the negative of *axis_direction*.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="o">-</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mf">0.995</span>
+
+
 <div class="viewcode-block" id="set_camera_from_axis">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.set_camera_from_axis">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">set_camera_from_axis</span><span class="p">(</span><span class="n">screen</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_camera_from_axis</span><span class="p">(</span><span class="n">screen</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">view_up</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flip_on_repeat</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Set camera based on the axis direction proposed.</span>
 
-<span class="sd">    This method will preserves the distance it actually had from the center of the</span>
-<span class="sd">    scene. It will only move the camera to the new angle based on the direction.</span>
+<span class="sd">    The camera looks at the scene from the given direction and frames it. An empty</span>
+<span class="sd">    scene has nothing to frame, so the camera turns around the point one unit in</span>
+<span class="sd">    front of it and ends one unit from that point on the *axis_direction* side,</span>
+<span class="sd">    facing it.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1066,34 +1063,35 @@ document.write(`
 <span class="sd">        Screen in which the camera needs to be updated.</span>
 <span class="sd">    axis_direction : tuple or ndarray</span>
 <span class="sd">        The axis direction to set the camera to from the center of the scene.</span>
+<span class="sd">    view_up : tuple or ndarray, optional</span>
+<span class="sd">        The up direction of the camera after the snap. If None, the up direction</span>
+<span class="sd">        is chosen from the axis direction: +Y, except -Z for a +Y view and +Z for a</span>
+<span class="sd">        -Y view.</span>
+<span class="sd">    flip_on_repeat : bool, optional</span>
+<span class="sd">        If True and the camera already looks from *axis_direction*, the camera</span>
+<span class="sd">        moves to the opposite side instead.</span>
 <span class="sd">    """</span>
     <span class="n">camera</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">camera</span>
-    <span class="n">target</span> <span class="o">=</span> <span class="n">_get_scene_center</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="p">)</span>
     <span class="n">axis_direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">axis_direction</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">)</span>
 
-    <span class="n">camera_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">camera_forward</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">distance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">target</span> <span class="o">-</span> <span class="n">camera_pos</span><span class="p">,</span> <span class="n">camera_forward</span><span class="p">)))</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">distance</span><span class="p">)</span> <span class="ow">or</span> <span class="n">distance</span> <span class="o">&lt;</span> <span class="mf">1e-6</span><span class="p">:</span>
-        <span class="n">distance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">flip_on_repeat</span> <span class="ow">and</span> <span class="n">_is_viewing_from</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">):</span>
+        <span class="n">axis_direction</span> <span class="o">*=</span> <span class="o">-</span><span class="mf">1.0</span>
 
-    <span class="n">current_view_axis</span> <span class="o">=</span> <span class="n">camera_pos</span> <span class="o">-</span> <span class="n">target</span>
-    <span class="n">current_view_axis_norm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">current_view_axis</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">view_up</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">view_up</span> <span class="o">=</span> <span class="n">_reference_up_for_axis</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">current_view_axis_norm</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">:</span>
-        <span class="n">current_view_axis</span> <span class="o">/=</span> <span class="n">current_view_axis_norm</span>
-        <span class="k">if</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">current_view_axis</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mf">0.995</span><span class="p">:</span>
-            <span class="n">axis_direction</span> <span class="o">*=</span> <span class="o">-</span><span class="mf">1.0</span>
-
-    <span class="n">new_pos</span> <span class="o">=</span> <span class="n">target</span> <span class="o">+</span> <span class="n">axis_direction</span> <span class="o">*</span> <span class="n">distance</span>
-    <span class="n">view_up</span> <span class="o">=</span> <span class="n">_reference_up_for_axis</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">)</span>
-    <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">reference_up</span> <span class="o">=</span> <span class="n">view_up</span>
-    <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">new_pos</span>
-    <span class="n">camera</span><span class="o">.</span><span class="n">look_at</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
     <span class="n">update_camera</span><span class="p">(</span>
-        <span class="n">camera</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="p">,</span> <span class="n">view_dir</span><span class="o">=-</span><span class="n">axis_direction</span><span class="p">,</span> <span class="n">view_up</span><span class="o">=</span><span class="n">view_up</span>
-    <span class="p">)</span></div>
+        <span class="n">camera</span><span class="p">,</span>
+        <span class="n">target</span><span class="o">=</span><span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="p">,</span>
+        <span class="n">view_dir</span><span class="o">=-</span><span class="n">axis_direction</span><span class="p">,</span>
+        <span class="n">view_up</span><span class="o">=</span><span class="n">view_up</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span><span class="p">,</span> <span class="o">-</span><span class="n">axis_direction</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">):</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span> <span class="o">+</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span>
+        <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">target</span> <span class="o">+</span> <span class="n">axis_direction</span>
+        <span class="n">camera</span><span class="o">.</span><span class="n">look_at</span><span class="p">(</span><span class="n">target</span><span class="p">)</span></div>
 
 
 
@@ -1984,9 +1982,16 @@ document.write(`
         <span class="n">position</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">click_callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">view_ups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">flip_on_repeat</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add an axes helper to the first screen for orientation reference.</span>
+
+<span class="sd">        Clicking an axis disk or label moves the camera to look at the scene from</span>
+<span class="sd">        that axis. *view_ups* and *flip_on_repeat* control how the camera is</span>
+<span class="sd">        oriented after the click, so other conventions (for example anatomical</span>
+<span class="sd">        views) can reuse the same gizmo.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -2010,6 +2015,26 @@ document.write(`
 <span class="sd">            A function to be called when an axis disk or label is clicked. The function</span>
 <span class="sd">            should accept a single argument, which will be the axis direction vector</span>
 <span class="sd">            corresponding to the clicked axis.</span>
+<span class="sd">        view_ups : list of array-like, optional</span>
+<span class="sd">            The up direction of the camera after clicking each axis, as six</span>
+<span class="sd">            ``(x, y, z)`` entries in the same order as *labels*. If None, +Y is up,</span>
+<span class="sd">            except -Z for the +Y axis and +Z for the -Y axis. An up direction cannot</span>
+<span class="sd">            be parallel to its axis.</span>
+<span class="sd">        flip_on_repeat : bool, optional</span>
+<span class="sd">            If True, clicking the axis the camera already looks from moves the</span>
+<span class="sd">            camera to the opposite side.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Group</span>
+<span class="sd">            The gizmo. Its ``endpoints`` attribute maps each label to its clickable</span>
+<span class="sd">            disk.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If *view_ups* does not have one entry per axis, or an entry is zero or</span>
+<span class="sd">            parallel to its axis.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">screen</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Screen index is None. Defaulting to screen 0."</span><span class="p">)</span>
@@ -2042,14 +2067,7 @@ document.write(`
         <span class="k">if</span> <span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-X"</span><span class="p">,</span> <span class="s2">"+X"</span><span class="p">,</span> <span class="s2">"-Y"</span><span class="p">,</span> <span class="s2">"+Y"</span><span class="p">,</span> <span class="s2">"-Z"</span><span class="p">,</span> <span class="s2">"+Z"</span><span class="p">]</span>
 
-        <span class="k">if</span> <span class="n">click_callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">click_callback</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span> <span class="o">=</span> <span class="n">click_callback</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">_axis_dir</span><span class="p">:</span> <span class="kc">None</span>
-
         <span class="n">axes_helper_actors</span> <span class="o">=</span> <span class="n">create_axes_helper</span><span class="p">(</span><span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">thickness</span><span class="o">=</span><span class="n">thickness</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span> <span class="o">=</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"group"</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span> <span class="o">=</span> <span class="n">Group</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Axes Helper Anchor"</span><span class="p">)</span>
         <span class="n">center_disk</span> <span class="o">=</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"center_disk"</span><span class="p">)</span>
         <span class="n">axes_helper_disks</span> <span class="o">=</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"disks"</span><span class="p">,</span> <span class="p">[])</span>
         <span class="n">axes_helper_labels</span> <span class="o">=</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"labels"</span><span class="p">,</span> <span class="p">[])</span>
@@ -2058,6 +2076,39 @@ document.write(`
             <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">axis_vector</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">axis_vector</span> <span class="ow">in</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"axis_vectors"</span><span class="p">,</span> <span class="p">[])</span>
         <span class="p">]</span>
+
+        <span class="k">if</span> <span class="n">view_ups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">view_ups</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">view_up</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="k">for</span> <span class="n">view_up</span> <span class="ow">in</span> <span class="n">view_ups</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">view_ups</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">axis_vectors</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"view_ups needs </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">axis_vectors</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries, one per axis, "</span>
+                    <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">view_ups</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+            <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">view_up</span><span class="p">,</span> <span class="n">axis_vector</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+                <span class="n">labels</span><span class="p">,</span> <span class="n">view_ups</span><span class="p">,</span> <span class="n">axis_vectors</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span>
+            <span class="p">):</span>
+                <span class="n">norm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">view_up</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">view_up</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="n">norm</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"view_up for axis </span><span class="si">{</span><span class="n">label</span><span class="si">!r}</span><span class="s2"> must be a non-zero (x, y, z) "</span>
+                        <span class="sa">f</span><span class="s2">"direction, got </span><span class="si">{</span><span class="n">view_up</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="p">)</span>
+                <span class="n">cos</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">view_up</span> <span class="o">/</span> <span class="n">norm</span><span class="p">,</span> <span class="n">axis_vector</span><span class="p">)))</span>
+                <span class="k">if</span> <span class="n">cos</span> <span class="o">&gt;</span> <span class="mf">0.999</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"view_up for axis </span><span class="si">{</span><span class="n">label</span><span class="si">!r}</span><span class="s2"> is parallel to the axis, "</span>
+                        <span class="s2">"so the camera has no defined up"</span>
+                    <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">view_ups</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">axis_vectors</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">click_callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">click_callback</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span> <span class="o">=</span> <span class="n">click_callback</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">_axis_dir</span><span class="p">:</span> <span class="kc">None</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span> <span class="o">=</span> <span class="n">axes_helper_actors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"group"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span> <span class="o">=</span> <span class="n">Group</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Axes Helper Anchor"</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">_axes_pick_pointer_down</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
 <span class="w">            </span><span class="sd">"""</span>
@@ -2072,21 +2123,41 @@ document.write(`
             <span class="k">nonlocal</span> <span class="n">camera_rotation</span><span class="p">,</span> <span class="n">object_rotation</span>
             <span class="n">axis_direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">_axes_direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">stop_propagation</span><span class="p">()</span>
-            <span class="n">set_camera_from_axis</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">[</span><span class="n">screen</span><span class="p">],</span> <span class="n">axis_direction</span><span class="p">)</span>
+            <span class="n">view_from</span> <span class="o">=</span> <span class="n">axis_direction</span>
+            <span class="n">view_up</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">_axes_view_up</span>
+            <span class="k">if</span> <span class="n">flip_on_repeat</span> <span class="ow">and</span> <span class="n">_is_viewing_from</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">axis_direction</span><span class="p">):</span>
+                <span class="n">view_from</span> <span class="o">=</span> <span class="o">-</span><span class="n">axis_direction</span>
+                <span class="n">view_up</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+                    <span class="p">(</span>
+                        <span class="n">up</span>
+                        <span class="k">for</span> <span class="n">vector</span><span class="p">,</span> <span class="n">up</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axis_vectors</span><span class="p">,</span> <span class="n">view_ups</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">vector</span><span class="p">,</span> <span class="n">view_from</span><span class="p">)</span>
+                    <span class="p">),</span>
+                    <span class="kc">None</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="n">set_camera_from_axis</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">[</span><span class="n">screen</span><span class="p">],</span>
+                <span class="n">view_from</span><span class="p">,</span>
+                <span class="n">view_up</span><span class="o">=</span><span class="n">view_up</span><span class="p">,</span>
+                <span class="n">flip_on_repeat</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="p">)</span>
             <span class="n">camera_rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
             <span class="n">object_rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
             <span class="n">_axes_helper_render_callback</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">)</span>
 
-        <span class="k">for</span> <span class="n">disk_actor</span><span class="p">,</span> <span class="n">label_actor</span><span class="p">,</span> <span class="n">axis_vector</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+        <span class="k">for</span> <span class="n">disk_actor</span><span class="p">,</span> <span class="n">label_actor</span><span class="p">,</span> <span class="n">axis_vector</span><span class="p">,</span> <span class="n">view_up</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
             <span class="n">axes_helper_disks</span><span class="p">,</span>
             <span class="n">axes_helper_labels</span><span class="p">,</span>
             <span class="n">axis_vectors</span><span class="p">,</span>
+            <span class="n">view_ups</span><span class="p">,</span>
             <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="p">):</span>
             <span class="n">axis_direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">axis_vector</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
             <span class="n">disk_actor</span><span class="o">.</span><span class="n">_axes_direction</span> <span class="o">=</span> <span class="n">axis_direction</span>
             <span class="n">label_actor</span><span class="o">.</span><span class="n">_axes_direction</span> <span class="o">=</span> <span class="n">axis_direction</span>
+            <span class="n">disk_actor</span><span class="o">.</span><span class="n">_axes_view_up</span> <span class="o">=</span> <span class="n">view_up</span>
+            <span class="n">label_actor</span><span class="o">.</span><span class="n">_axes_view_up</span> <span class="o">=</span> <span class="n">view_up</span>
             <span class="n">disk_actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span>
                 <span class="n">_axes_pick_pointer_down</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DOWN</span>
             <span class="p">)</span>
@@ -2153,7 +2224,12 @@ document.write(`
             <span class="n">time</span><span class="o">=</span><span class="mf">0.016</span><span class="p">,</span>
             <span class="n">repeat</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="n">name</span><span class="o">=</span><span class="s2">"axes_helper_rotation"</span><span class="p">,</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span><span class="o">.</span><span class="n">endpoints</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+            <span class="nb">zip</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">axes_helper_disks</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span></div>
 
 
     <span class="nd">@property</span>
