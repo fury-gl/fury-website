@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.ui.containers &#8212; FURY 2.2.0.dev75+ga2f5611dc documentation</title>
+    <title>fury.ui.containers &#8212; FURY 2.2.0.dev83+gb300734c6 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=27101de0"></script>
+    <script src="../../../_static/documentation_options.js?v=8e0fa7f6"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -505,12 +505,18 @@ document.write(`
 <span class="sd">        Width of the border.</span>
 <span class="sd">    has_border : bool, optional</span>
 <span class="sd">        If the panel should have borders.</span>
+<span class="sd">    resizable : bool, optional</span>
+<span class="sd">        If the panel should support interactive edge resizing.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    alignment : [left, right]</span>
 <span class="sd">        Alignment of the panel with respect to the overall screen.</span>
 <span class="sd">    """</span>
+
+    <span class="n">_resize_target_width</span> <span class="o">=</span> <span class="mi">10</span>
+    <span class="n">_resize_highlight_width</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">_resize_highlight_color</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.55</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">,</span> <span class="mf">0.65</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Panel2D.__init__">
 <a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Panel2D.__init__">[docs]</a>
@@ -525,6 +531,7 @@ document.write(`
         <span class="n">border_color</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
         <span class="n">border_width</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
         <span class="n">has_border</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">resizable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Initialize class instance."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">border_sides</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">]</span>
@@ -535,6 +542,7 @@ document.write(`
             <span class="s2">"bottom"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
         <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">has_border</span> <span class="o">=</span> <span class="n">has_border</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resizable</span> <span class="o">=</span> <span class="n">resizable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_border_color</span> <span class="o">=</span> <span class="n">border_color</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_border_width</span> <span class="o">=</span> <span class="n">border_width</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">)</span>
@@ -542,7 +550,11 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">alignment</span> <span class="o">=</span> <span class="n">align</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">color</span> <span class="o">=</span> <span class="n">color</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">opacity</span> <span class="o">=</span> <span class="n">opacity</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_drag_offset</span> <span class="o">=</span> <span class="kc">None</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_drag_offset</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -555,6 +567,44 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_elements</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">element_offsets</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">background</span> <span class="o">=</span> <span class="n">Rectangle2D</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resizable</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"left"</span><span class="p">:</span> <span class="n">Rectangle2D</span><span class="p">(</span>
+                    <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+                    <span class="n">color</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_highlight_color</span><span class="p">,</span>
+                    <span class="n">opacity</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="p">),</span>
+                <span class="s2">"right"</span><span class="p">:</span> <span class="n">Rectangle2D</span><span class="p">(</span>
+                    <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+                    <span class="n">color</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_highlight_color</span><span class="p">,</span>
+                    <span class="n">opacity</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="p">),</span>
+                <span class="s2">"top"</span><span class="p">:</span> <span class="n">Rectangle2D</span><span class="p">(</span>
+                    <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span><span class="p">),</span>
+                    <span class="n">color</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_highlight_color</span><span class="p">,</span>
+                    <span class="n">opacity</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="p">),</span>
+                <span class="s2">"bottom"</span><span class="p">:</span> <span class="n">Rectangle2D</span><span class="p">(</span>
+                    <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span><span class="p">),</span>
+                    <span class="n">color</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_resize_highlight_color</span><span class="p">,</span>
+                    <span class="n">opacity</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="p">),</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">side</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">on_hover</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="n">side</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_highlight_resize_edge</span><span class="p">(</span>
+                    <span class="n">side</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">event</span>
+                <span class="p">)</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">on_dishover</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="n">side</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_highlight_resize_edge</span><span class="p">(</span><span class="n">side</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+                <span class="p">)</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">on_left_mouse_button_pressed</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="n">side</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge_pressed</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
+                <span class="p">)</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">on_left_mouse_button_dragged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge_dragged</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">on_left_mouse_button_released</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge_released</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">add_element</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">_is_internal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_border</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">borders</span> <span class="o">=</span> <span class="p">{</span>
@@ -594,6 +644,8 @@ document.write(`
         <span class="n">actors</span> <span class="o">=</span> <span class="p">[]</span>
 
         <span class="n">actors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">background</span><span class="o">.</span><span class="n">actors</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">actors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">actors</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_border</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">border</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">borders</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
                 <span class="n">actors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">border</span><span class="o">.</span><span class="n">actors</span><span class="p">)</span>
@@ -641,7 +693,10 @@ document.write(`
                 <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_border_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_border_width</span><span class="p">)</span>
             <span class="p">)</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">update_border_coords</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">update_border_coords</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resizable</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_resize_target_geometry</span><span class="p">()</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_actors_position</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -651,12 +706,49 @@ document.write(`
         <span class="k">for</span> <span class="n">element</span><span class="p">,</span> <span class="n">offset</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">element_offsets</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">element</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">background</span><span class="p">:</span>
                 <span class="n">element</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span>
+            <span class="k">elif</span> <span class="n">element</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="n">element</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span> <span class="o">+</span> <span class="mi">2</span>
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_border</span> <span class="ow">and</span> <span class="n">element</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">borders</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
                 <span class="n">element</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span> <span class="o">+</span> <span class="mi">1</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">element</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span> <span class="o">+</span> <span class="mi">2</span>
 
             <span class="n">element</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">coords</span> <span class="o">+</span> <span class="n">offset</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resizable</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_resize_target_geometry</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_resize_target_geometry</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Keep resize hit areas and highlights outside the panel edges."""</span>
+        <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
+        <span class="n">target_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span>
+        <span class="n">target_height</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">height</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">target_width</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">target_length</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">width</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">target_width</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span>
+        <span class="n">border_extent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_border_width</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_border</span> <span class="k">else</span> <span class="mi">0</span>
+
+        <span class="n">geometry</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"left"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">target_width</span><span class="p">,</span> <span class="n">target_height</span><span class="p">),</span>
+                <span class="p">(</span><span class="o">-</span><span class="n">target_width</span><span class="p">,</span> <span class="n">target_width</span><span class="p">),</span>
+            <span class="p">),</span>
+            <span class="s2">"right"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">target_width</span><span class="p">,</span> <span class="n">target_height</span><span class="p">),</span>
+                <span class="p">(</span><span class="n">width</span> <span class="o">+</span> <span class="n">border_extent</span><span class="p">,</span> <span class="n">target_width</span><span class="p">),</span>
+            <span class="p">),</span>
+            <span class="s2">"top"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">target_length</span><span class="p">,</span> <span class="n">target_width</span><span class="p">),</span>
+                <span class="p">(</span><span class="n">target_width</span><span class="p">,</span> <span class="o">-</span><span class="n">target_width</span><span class="p">),</span>
+            <span class="p">),</span>
+            <span class="s2">"bottom"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">target_length</span><span class="p">,</span> <span class="n">target_width</span><span class="p">),</span>
+                <span class="p">(</span><span class="n">target_width</span><span class="p">,</span> <span class="n">height</span> <span class="o">+</span> <span class="n">border_extent</span><span class="p">),</span>
+            <span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">side</span><span class="p">,</span> <span class="p">(</span><span class="n">target_size</span><span class="p">,</span> <span class="n">target_offset</span><span class="p">)</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span><span class="p">[</span><span class="n">side</span><span class="p">]</span>
+            <span class="n">target</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">target_size</span><span class="p">)</span>
+            <span class="n">target</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">position</span> <span class="o">+</span> <span class="n">target_offset</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Panel2D.set_visibility">
 <a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Panel2D.set_visibility">[docs]</a>
@@ -866,6 +958,96 @@ document.write(`
             <span class="n">new_position</span> <span class="o">=</span> <span class="n">click_position</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drag_offset</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">new_position</span><span class="p">)</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_highlight_resize_edge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">side</span><span class="p">,</span> <span class="n">highlighted</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Highlight or restore one resize edge.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        side : str</span>
+<span class="sd">            The panel edge being highlighted.</span>
+<span class="sd">        highlighted : bool</span>
+<span class="sd">            Whether the edge should be highlighted.</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event that entered or left the resize edge.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resize_targets</span><span class="p">[</span><span class="n">side</span><span class="p">]</span><span class="o">.</span><span class="n">opacity</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_resize_highlight_width</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_target_width</span>
+            <span class="k">if</span> <span class="n">highlighted</span>
+            <span class="k">else</span> <span class="mi">0</span>
+        <span class="p">)</span>
+        <span class="n">canvas</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="s2">"target"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">canvas</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="s2">"set_cursor"</span><span class="p">):</span>
+            <span class="n">cursor</span> <span class="o">=</span> <span class="s2">"ew-resize"</span> <span class="k">if</span> <span class="n">side</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"ns-resize"</span>
+            <span class="n">canvas</span><span class="o">.</span><span class="n">set_cursor</span><span class="p">(</span><span class="n">cursor</span> <span class="k">if</span> <span class="n">highlighted</span> <span class="k">else</span> <span class="s2">"default"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resize_edge_pressed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">side</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Begin resizing the panel from one edge.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event that starts the resize.</span>
+<span class="sd">        side : str</span>
+<span class="sd">            The panel edge being resized.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">=</span> <span class="n">side</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">event</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">y</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resize_edge_dragged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Resize the panel while an edge target is dragged.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event generated during the resize drag.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="n">pointer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">event</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">y</span><span class="p">])</span>
+        <span class="n">delta</span> <span class="o">=</span> <span class="n">pointer</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">==</span> <span class="s2">"left"</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-=</span> <span class="n">delta</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">==</span> <span class="s2">"right"</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">==</span> <span class="s2">"top"</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-=</span> <span class="n">delta</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+        <span class="n">size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">==</span> <span class="s2">"left"</span><span class="p">:</span>
+            <span class="n">position</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">==</span> <span class="s2">"top"</span><span class="p">:</span>
+            <span class="n">position</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resize_edge_released</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Clear the active edge resize state when the pointer is released.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event that ends the resize.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_edge</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_size</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resize_start_position</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="Panel2D.re_align">
 <a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Panel2D.re_align">[docs]</a>
