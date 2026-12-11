@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.actor.core &#8212; FURY 2.2.0.dev87+g072214a4c documentation</title>
+    <title>fury.actor.core &#8212; FURY 2.2.0.dev89+ge4cc19065 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=e3c09c3d"></script>
+    <script src="../../../_static/documentation_options.js?v=bee3423a"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -470,6 +470,8 @@ document.write(`
                    <h1>Source code for fury.actor.core</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Core actor functionality for FURY."""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Rotation</span> <span class="k">as</span> <span class="n">Rot</span>
 
@@ -481,6 +483,7 @@ document.write(`
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_image</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Buffer</span><span class="p">,</span>
     <span class="n">Geometry</span><span class="p">,</span>
     <span class="n">ImageBasicMaterial</span><span class="p">,</span>
     <span class="n">MeshBasicMaterial</span><span class="p">,</span>
@@ -493,9 +496,16 @@ document.write(`
     <span class="n">Texture</span><span class="p">,</span>
     <span class="n">gfx</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.material</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_line_material</span><span class="p">,</span> <span class="n">create_mesh_material</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.material</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PBRMaterial</span><span class="p">,</span>
+    <span class="n">create_line_material</span><span class="p">,</span>
+    <span class="n">create_mesh_material</span><span class="p">,</span>
+    <span class="n">set_pbr_properties</span><span class="p">,</span>
+    <span class="n">to_pbr_material</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fury.primitive</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">rotate</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">translate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">anisotropy_tangents</span>
 
 
 <div class="viewcode-block" id="Actor">
@@ -1025,6 +1035,335 @@ document.write(`
         <span class="n">obj</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">centers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">obj</span><span class="o">.</span><span class="n">prim_count</span> <span class="o">=</span> <span class="n">prim_count</span>
     <span class="k">return</span> <span class="n">obj</span></div>
+
+
+
+<div class="viewcode-block" id="manifest_pbr">
+<a class="viewcode-back" href="../../../reference/fury.actor.html#fury.actor.manifest_pbr">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">manifest_pbr</span><span class="p">(</span>
+    <span class="n">actor</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">metalness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy_rotation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">clearcoat</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">clearcoat_roughness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">ior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy_direction</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span>
+    <span class="n">material_params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Give an existing mesh a PBR material.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    actor : Mesh</span>
+<span class="sd">        Mesh with a ``MeshBasicMaterial``, ``MeshPhongMaterial`` or</span>
+<span class="sd">        ``MeshStandardMaterial``, which is replaced by a</span>
+<span class="sd">        :class:`fury.material.PBRMaterial`, or with a ``PBRMaterial``, which is</span>
+<span class="sd">        updated in place.</span>
+<span class="sd">    metalness : float, optional</span>
+<span class="sd">        Metalness of the surface.</span>
+<span class="sd">    roughness : float, optional</span>
+<span class="sd">        Surface roughness.</span>
+<span class="sd">    anisotropy : float, optional</span>
+<span class="sd">        Anisotropy strength.</span>
+<span class="sd">    anisotropy_rotation : float, optional</span>
+<span class="sd">        Rotation of the anisotropy direction in radians.</span>
+<span class="sd">    clearcoat : float, optional</span>
+<span class="sd">        Clearcoat strength.</span>
+<span class="sd">    clearcoat_roughness : float, optional</span>
+<span class="sd">        Roughness of the clearcoat layer.</span>
+<span class="sd">    ior : float, optional</span>
+<span class="sd">        Index of refraction.</span>
+<span class="sd">    anisotropy_direction : array_like, shape (3,), optional</span>
+<span class="sd">        Direction used to generate tangents, see Notes.</span>
+<span class="sd">    material_params : dict, optional</span>
+<span class="sd">        Extra PBR properties, overriding the arguments above.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    PBRMaterial</span>
+<span class="sd">        The material of the mesh.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``actor`` is not a mesh, or its material cannot be converted.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``material_params`` is not a dict or has a name that is not a PBR</span>
+<span class="sd">        property. The material is left unchanged.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Arguments left as None keep the value of the mesh material. A converted</span>
+<span class="sd">    material keeps the base properties of the old one and the PBR properties it</span>
+<span class="sd">    already had, the others take the defaults of ``material="physical"``.</span>
+<span class="sd">    ``env_map`` is not carried over: convert before adding the mesh to a</span>
+<span class="sd">    ``Scene`` with a skybox, or pass ``env_map`` in ``material_params``.</span>
+
+<span class="sd">    Tangents are generated for a non-zero ``anisotropy`` when the geometry has</span>
+<span class="sd">    none and the material has no ``normal_map`` or ``clearcoat_normal_map``.</span>
+<span class="sd">    They are stored on the, possibly shared, geometry of the mesh. pygfx</span>
+<span class="sd">    orients a normal map by stored tangents, so pass normal maps in</span>
+<span class="sd">    ``material_params`` rather than assigning them afterwards.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; from fury import actor</span>
+<span class="sd">    &gt;&gt;&gt; box = actor.box(np.zeros((1, 3)))</span>
+<span class="sd">    &gt;&gt;&gt; material = actor.manifest_pbr(box, metalness=1.0, roughness=0.2)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">actor</span><span class="p">,</span> <span class="n">gfx</span><span class="o">.</span><span class="n">Mesh</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">"actor must be a mesh actor; use pbr_group for an actor factory."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">material_params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">material_params</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"material_params must be a dict."</span><span class="p">)</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">{</span>
+            <span class="s2">"metalness"</span><span class="p">:</span> <span class="n">metalness</span><span class="p">,</span>
+            <span class="s2">"roughness"</span><span class="p">:</span> <span class="n">roughness</span><span class="p">,</span>
+            <span class="s2">"anisotropy"</span><span class="p">:</span> <span class="n">anisotropy</span><span class="p">,</span>
+            <span class="s2">"anisotropy_rotation"</span><span class="p">:</span> <span class="n">anisotropy_rotation</span><span class="p">,</span>
+            <span class="s2">"clearcoat"</span><span class="p">:</span> <span class="n">clearcoat</span><span class="p">,</span>
+            <span class="s2">"clearcoat_roughness"</span><span class="p">:</span> <span class="n">clearcoat_roughness</span><span class="p">,</span>
+            <span class="s2">"ior"</span><span class="p">:</span> <span class="n">ior</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">(</span><span class="n">material_params</span> <span class="ow">or</span> <span class="p">{}),</span>
+        <span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">}</span>
+
+    <span class="n">material</span> <span class="o">=</span> <span class="n">actor</span><span class="o">.</span><span class="n">material</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">material</span><span class="p">,</span> <span class="n">PBRMaterial</span><span class="p">):</span>
+        <span class="n">set_pbr_properties</span><span class="p">(</span><span class="n">material</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span>
+            <span class="n">material</span><span class="p">,</span> <span class="p">(</span><span class="n">MeshBasicMaterial</span><span class="p">,</span> <span class="n">MeshPhongMaterial</span><span class="p">,</span> <span class="n">MeshStandardMaterial</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="ow">and</span> <span class="nb">type</span><span class="p">(</span><span class="n">material</span><span class="p">)</span><span class="o">.</span><span class="vm">__module__</span> <span class="o">!=</span> <span class="n">PBRMaterial</span><span class="o">.</span><span class="vm">__module__</span>
+    <span class="p">):</span>
+        <span class="c1"># Materials in fury.material, such as impostors, are tied to a shader.</span>
+        <span class="n">material</span> <span class="o">=</span> <span class="n">to_pbr_material</span><span class="p">(</span><span class="n">material</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
+        <span class="n">actor</span><span class="o">.</span><span class="n">material</span> <span class="o">=</span> <span class="n">material</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"manifest_pbr cannot convert </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">material</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; "</span>
+            <span class="s2">"only plain mesh materials are supported."</span>
+        <span class="p">)</span>
+
+    <span class="n">geometry</span> <span class="o">=</span> <span class="n">actor</span><span class="o">.</span><span class="n">geometry</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">material</span><span class="o">.</span><span class="n">anisotropy</span>
+        <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="s2">"tangents"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">material</span><span class="o">.</span><span class="n">normal_map</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">material</span><span class="o">.</span><span class="n">clearcoat_normal_map</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="p">):</span>
+        <span class="n">normals</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="s2">"normals"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">geometry</span><span class="o">.</span><span class="n">tangents</span> <span class="o">=</span> <span class="n">Buffer</span><span class="p">(</span>
+            <span class="n">anisotropy_tangents</span><span class="p">(</span>
+                <span class="n">geometry</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">geometry</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="n">normals</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">normals</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">anisotropy_direction</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">material</span></div>
+
+
+
+<div class="viewcode-block" id="pbr_group">
+<a class="viewcode-back" href="../../../reference/fury.actor.html#fury.actor.pbr_group">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pbr_group</span><span class="p">(</span>
+    <span class="n">factory</span><span class="p">,</span>
+    <span class="n">centers</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">metalness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy_rotation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">clearcoat</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">clearcoat_roughness</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">ior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">anisotropy_direction</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span>
+    <span class="n">material_params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">actor_kwargs</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build one PBR mesh per center, each with its own material.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    factory : callable</span>
+<span class="sd">        Actor factory such as :func:`fury.actor.sphere`. It must accept</span>
+<span class="sd">        ``material`` and ``material_params``, and give identical meshes, one per</span>
+<span class="sd">        center.</span>
+<span class="sd">    centers : array_like, shape (N, 3)</span>
+<span class="sd">        Object centers.</span>
+<span class="sd">    metalness : float, optional</span>
+<span class="sd">        Metalness shared by every object.</span>
+<span class="sd">    roughness : float, optional</span>
+<span class="sd">        Surface roughness shared by every object.</span>
+<span class="sd">    anisotropy : float, optional</span>
+<span class="sd">        Anisotropy strength shared by every object.</span>
+<span class="sd">    anisotropy_rotation : float, optional</span>
+<span class="sd">        Rotation of the anisotropy direction in radians.</span>
+<span class="sd">    clearcoat : float, optional</span>
+<span class="sd">        Clearcoat strength shared by every object.</span>
+<span class="sd">    clearcoat_roughness : float, optional</span>
+<span class="sd">        Roughness of the clearcoat layer.</span>
+<span class="sd">    ior : float, optional</span>
+<span class="sd">        Index of refraction.</span>
+<span class="sd">    anisotropy_direction : array_like, shape (3,), optional</span>
+<span class="sd">        Direction used to generate tangents, see Notes.</span>
+<span class="sd">    material_params : dict or list of dict, optional</span>
+<span class="sd">        Extra PBR properties, overriding the arguments above. A dict applies to</span>
+<span class="sd">        every object, a list holds one dict per center.</span>
+<span class="sd">    **actor_kwargs : dict</span>
+<span class="sd">        Keyword arguments forwarded to ``factory``, such as per-center</span>
+<span class="sd">        ``colors`` or ``radii``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Group</span>
+<span class="sd">        One mesh per center.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``factory`` is not a suitable actor factory.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``centers`` or ``material_params`` are malformed, ``factory`` does</span>
+<span class="sd">        not give equal per-center meshes, or a property is not a PBR property.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The factory is called once and its mesh is split per center, so every</span>
+<span class="sd">    per-vertex buffer of the mesh is carried to the children. The result is N</span>
+<span class="sd">    meshes and N draw calls, not the single-mesh actor of ``factory``.</span>
+
+<span class="sd">    Tangents are generated for each child with a non-zero ``anisotropy`` and</span>
+<span class="sd">    no ``normal_map`` or ``clearcoat_normal_map``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; from fury import actor</span>
+<span class="sd">    &gt;&gt;&gt; centers = np.array([[0, 0, 0], [3, 0, 0]])</span>
+<span class="sd">    &gt;&gt;&gt; spheres = actor.pbr_group(</span>
+<span class="sd">    ...     actor.sphere,</span>
+<span class="sd">    ...     centers,</span>
+<span class="sd">    ...     material_params=[{"metalness": 0.0}, {"metalness": 1.0}],</span>
+<span class="sd">    ... )</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">factory</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"factory must be an actor factory such as fury.actor.sphere."</span><span class="p">)</span>
+
+    <span class="n">name</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">factory</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">factory</span><span class="p">))</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">centers</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">centers</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"centers must have shape (N, 3) with N &gt;= 1."</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+
+    <span class="n">parameters</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">factory</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
+    <span class="k">if</span> <span class="s2">"material"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parameters</span> <span class="ow">or</span> <span class="s2">"material_params"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> does not accept material and material_params."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"material"</span> <span class="ow">in</span> <span class="n">actor_kwargs</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">"material is set by pbr_group; pass PBR properties through its arguments."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"impostor"</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">:</span>
+        <span class="n">actor_kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"impostor"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">material_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="p">[{}]</span> <span class="o">*</span> <span class="n">n</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">material_params</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">material_params</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">material_params</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span> <span class="o">!=</span> <span class="n">n</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"material_params must contain one dict per center: "</span>
+                <span class="sa">f</span><span class="s2">"expected </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"material_params entries must be dicts."</span><span class="p">)</span>
+    <span class="n">shared</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">key</span><span class="p">:</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">{</span>
+            <span class="s2">"metalness"</span><span class="p">:</span> <span class="n">metalness</span><span class="p">,</span>
+            <span class="s2">"roughness"</span><span class="p">:</span> <span class="n">roughness</span><span class="p">,</span>
+            <span class="s2">"anisotropy"</span><span class="p">:</span> <span class="n">anisotropy</span><span class="p">,</span>
+            <span class="s2">"anisotropy_rotation"</span><span class="p">:</span> <span class="n">anisotropy_rotation</span><span class="p">,</span>
+            <span class="s2">"clearcoat"</span><span class="p">:</span> <span class="n">clearcoat</span><span class="p">,</span>
+            <span class="s2">"clearcoat_roughness"</span><span class="p">:</span> <span class="n">clearcoat_roughness</span><span class="p">,</span>
+            <span class="s2">"ior"</span><span class="p">:</span> <span class="n">ior</span><span class="p">,</span>
+        <span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">}</span>
+    <span class="n">per_object</span> <span class="o">=</span> <span class="p">[{</span><span class="o">**</span><span class="n">shared</span><span class="p">,</span> <span class="o">**</span><span class="n">entry</span><span class="p">}</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">]</span>
+
+    <span class="n">template</span> <span class="o">=</span> <span class="n">factory</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">material</span><span class="o">=</span><span class="s2">"physical"</span><span class="p">,</span> <span class="o">**</span><span class="n">actor_kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">gfx</span><span class="o">.</span><span class="n">Mesh</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="s2">"prim_count"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="n">n</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> did not return a mesh with one primitive per center."</span><span class="p">)</span>
+
+    <span class="n">geometry</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">geometry</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">geometry</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">data</span>
+    <span class="n">faces</span> <span class="o">=</span> <span class="n">geometry</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span> <span class="o">%</span> <span class="n">n</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">faces</span><span class="p">)</span> <span class="o">%</span> <span class="n">n</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> did not produce the same number of vertices and faces per center."</span>
+        <span class="p">)</span>
+    <span class="n">nv</span><span class="p">,</span> <span class="n">nf</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span> <span class="o">//</span> <span class="n">n</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">faces</span><span class="p">)</span> <span class="o">//</span> <span class="n">n</span>
+    <span class="n">per_center</span> <span class="o">=</span> <span class="n">faces</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">nf</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="n">nv</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">per_center</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span> <span class="o">&lt;</span> <span class="n">first</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">or</span> <span class="p">(</span>
+        <span class="n">per_center</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="n">first</span> <span class="o">+</span> <span class="n">nv</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> did not produce equal per-center meshes."</span><span class="p">)</span>
+
+    <span class="n">arrays</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">dir</span><span class="p">(</span><span class="n">geometry</span><span class="p">):</span>
+        <span class="n">buffer</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">key</span> <span class="o">!=</span> <span class="s2">"indices"</span>
+            <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="n">Buffer</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">buffer</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">buffer</span><span class="o">.</span><span class="n">data</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="n">arrays</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">buffer</span><span class="o">.</span><span class="n">data</span>
+
+    <span class="n">children</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">params</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">per_object</span><span class="p">):</span>
+        <span class="n">material</span> <span class="o">=</span> <span class="n">to_pbr_material</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">material</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
+        <span class="n">chunk</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">i</span> <span class="o">*</span> <span class="n">nv</span><span class="p">,</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">nv</span><span class="p">)</span>
+        <span class="n">child_arrays</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="n">chunk</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">arrays</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">child_faces</span> <span class="o">=</span> <span class="n">faces</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">nf</span> <span class="p">:</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">nf</span><span class="p">]</span> <span class="o">-</span> <span class="n">i</span> <span class="o">*</span> <span class="n">nv</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">material</span><span class="o">.</span><span class="n">anisotropy</span>
+            <span class="ow">and</span> <span class="n">material</span><span class="o">.</span><span class="n">normal_map</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">material</span><span class="o">.</span><span class="n">clearcoat_normal_map</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="p">):</span>
+            <span class="n">child_arrays</span><span class="p">[</span><span class="s2">"tangents"</span><span class="p">]</span> <span class="o">=</span> <span class="n">anisotropy_tangents</span><span class="p">(</span>
+                <span class="n">child_arrays</span><span class="p">[</span><span class="s2">"positions"</span><span class="p">],</span>
+                <span class="n">child_faces</span><span class="p">,</span>
+                <span class="n">child_arrays</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"normals"</span><span class="p">),</span>
+                <span class="n">anisotropy_direction</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">child</span> <span class="o">=</span> <span class="n">create_mesh</span><span class="p">(</span>
+            <span class="n">geometry</span><span class="o">=</span><span class="n">buffer_to_geometry</span><span class="p">(</span><span class="n">indices</span><span class="o">=</span><span class="n">child_faces</span><span class="p">,</span> <span class="o">**</span><span class="n">child_arrays</span><span class="p">),</span>
+            <span class="n">material</span><span class="o">=</span><span class="n">material</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">child</span><span class="o">.</span><span class="n">prim_count</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+
+    <span class="n">group</span> <span class="o">=</span> <span class="n">Group</span><span class="p">()</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">matrix</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">matrix</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="n">children</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">group</span></div>
 
 
 

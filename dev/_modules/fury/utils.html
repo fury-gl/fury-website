@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.utils &#8212; FURY 2.2.0.dev87+g072214a4c documentation</title>
+    <title>fury.utils &#8212; FURY 2.2.0.dev89+ge4cc19065 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=e3c09c3d"></script>
+    <script src="../../_static/documentation_options.js?v=bee3423a"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -806,6 +806,62 @@ document.write(`
     <span class="n">tangents</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">normals</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
     <span class="n">binormals</span> <span class="o">=</span> <span class="n">normalize_v3</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">normals</span><span class="p">,</span> <span class="n">tangents</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">normalize_v3</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">normals</span><span class="p">,</span> <span class="n">binormals</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="anisotropy_tangents">
+<a class="viewcode-back" href="../../reference/fury.utils.html#fury.utils.anisotropy_tangents">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">anisotropy_tangents</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">faces</span><span class="p">,</span> <span class="n">normals</span><span class="p">,</span> <span class="n">direction</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Compute per-vertex tangents perpendicular to an anisotropy direction.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    positions : ndarray, shape (V, 3)</span>
+<span class="sd">        Vertex positions.</span>
+<span class="sd">    faces : ndarray, shape (F, 3)</span>
+<span class="sd">        Triangle indices.</span>
+<span class="sd">    normals : ndarray, shape (V, 3) or None</span>
+<span class="sd">        Vertex normals. Computed from ``positions`` and ``faces`` when None.</span>
+<span class="sd">    direction : array_like, shape (3,)</span>
+<span class="sd">        Non-zero direction. Each tangent is perpendicular to it and to the</span>
+<span class="sd">        vertex normal.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray, shape (V, 4)</span>
+<span class="sd">        Float32 tangents with a handedness of +1 in the last column.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``direction`` is not a non-zero 3D vector.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Vertices whose normal is parallel to ``direction`` (for example sphere poles)</span>
+<span class="sd">    use the world axis least aligned with ``direction`` instead.</span>
+<span class="sd">    """</span>
+    <span class="n">direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">direction</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">direction</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"anisotropy_direction must be a non-zero 3D vector."</span><span class="p">)</span>
+
+    <span class="n">fallback</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">direction</span><span class="p">))]</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">normals</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">normals</span> <span class="o">=</span> <span class="n">normals_from_v_f</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">faces</span><span class="p">)</span>
+        <span class="n">tangents</span> <span class="o">=</span> <span class="n">tangents_from_direction_of_anisotropy</span><span class="p">(</span><span class="n">normals</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
+        <span class="n">degenerate</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tangents</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">degenerate</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="n">tangents</span><span class="p">[</span><span class="n">degenerate</span><span class="p">]</span> <span class="o">=</span> <span class="n">tangents_from_direction_of_anisotropy</span><span class="p">(</span>
+                <span class="n">normals</span><span class="p">[</span><span class="n">degenerate</span><span class="p">],</span> <span class="n">fallback</span>
+            <span class="p">)</span>
+            <span class="n">tangents</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tangents</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span> <span class="o">=</span> <span class="n">fallback</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">tangents</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">result</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">tangents</span>
+    <span class="n">result</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">result</span></div>
 
 
 
