@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.motion.core &#8212; FURY 2.2.0.dev99+g311cd5105 documentation</title>
+    <title>fury.motion.core &#8212; FURY 2.2.0.dev104+g5f844741e documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=b7a4ab84"></script>
+    <script src="../../../_static/documentation_options.js?v=17e97cf4"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1510,15 +1510,46 @@ document.write(`
 <span class="sd">        animation : Animation or list[Animation]</span>
 <span class="sd">            Animation/s to be added.</span>
 <span class="sd">        """</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">flatten_animations</span><span class="p">(</span><span class="n">animations</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""</span>
+<span class="sd">            Yield individual animations from nested lists.</span>
+
+<span class="sd">            Parameters</span>
+<span class="sd">            ----------</span>
+<span class="sd">            animations : list</span>
+<span class="sd">                Animations or nested lists of animations to flatten.</span>
+
+<span class="sd">            Yields</span>
+<span class="sd">            ------</span>
+<span class="sd">            Animation</span>
+<span class="sd">                Individual animations in their original order.</span>
+<span class="sd">            """</span>
+            <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">animations</span><span class="p">:</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                    <span class="k">yield from</span> <span class="n">flatten_animations</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">yield</span> <span class="n">child</span>
+
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">animation</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">animation</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">add_child_animation</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="n">animation</span><span class="o">.</span><span class="n">_parent_animation</span> <span class="o">=</span> <span class="bp">self</span>
-        <span class="n">animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span><span class="p">)</span>
-        <span class="n">animation</span><span class="o">.</span><span class="n">update_motion_path</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">animation</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span></div>
+            <span class="n">animations</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">flatten_animations</span><span class="p">(</span><span class="n">animation</span><span class="p">))</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">animations</span><span class="p">:</span>
+                <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">animations</span> <span class="o">=</span> <span class="p">[</span><span class="n">animation</span><span class="p">]</span>
+
+        <span class="n">timeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">timeline</span>
+        <span class="k">for</span> <span class="n">child_animation</span> <span class="ow">in</span> <span class="n">animations</span><span class="p">:</span>
+            <span class="n">child_animation</span><span class="o">.</span><span class="n">parent_animation</span> <span class="o">=</span> <span class="bp">self</span>
+            <span class="n">child_animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span><span class="p">)</span>
+            <span class="n">child_animation</span><span class="o">.</span><span class="n">update_motion_path</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child_animation</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">child_animation</span><span class="o">.</span><span class="n">timeline</span> <span class="o">=</span> <span class="n">timeline</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">timeline</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="Animation.add_actor">
@@ -1656,8 +1687,20 @@ document.write(`
 <div class="viewcode-block" id="Animation.remove_animations">
 <a class="viewcode-back" href="../../../reference/fury.motion.html#fury.motion.Animation.remove_animations">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">remove_animations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Remove all child Animations from the Animation."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span></div>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Remove all child Animations from this Animation.</span>
+
+<span class="sd">        Detach each child from this Animation and its Timeline. Update this</span>
+<span class="sd">        Animation's duration and, if present, the Timeline's duration.</span>
+<span class="sd">        """</span>
+        <span class="n">timeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">timeline</span>
+        <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="p">:</span>
+            <span class="n">animation</span><span class="o">.</span><span class="n">parent_animation</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">animation</span><span class="o">.</span><span class="n">timeline</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">timeline</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="Animation.remove_actor">
