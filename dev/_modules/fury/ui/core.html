@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.ui.core &#8212; FURY 2.2.0.dev94+g3cf9dfe69 documentation</title>
+    <title>fury.ui.core &#8212; FURY 2.2.0.dev99+g311cd5105 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=3e3250d0"></script>
+    <script src="../../../_static/documentation_options.js?v=b7a4ab84"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -575,6 +575,7 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_children</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_anchors</span> <span class="o">=</span> <span class="p">[</span><span class="n">x_anchor</span><span class="p">,</span> <span class="n">y_anchor</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="n">z_order</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hover_needs_sync</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_setup</span><span class="p">()</span>  <span class="c1"># Setup needed actors and sub UI components.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="n">x_anchor</span><span class="o">=</span><span class="n">x_anchor</span><span class="p">,</span> <span class="n">y_anchor</span><span class="o">=</span><span class="n">y_anchor</span><span class="p">)</span>
@@ -605,6 +606,18 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">on_focus</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">:</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">on_blur</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">:</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">on_wheel</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">event</span><span class="p">:</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="UI.reset_interaction_state">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.UI.reset_interaction_state">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset_interaction_state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Cancel held mouse input and invalidate hover without changing focus."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">left_button_state</span> <span class="o">=</span> <span class="s2">"released"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">right_button_state</span> <span class="o">=</span> <span class="s2">"released"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">middle_button_state</span> <span class="o">=</span> <span class="s2">"released"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hover_needs_sync</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span> <span class="ow">is</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
@@ -864,6 +877,7 @@ document.write(`
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mouse_button_down_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DOWN</span><span class="p">)</span>
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mouse_button_up_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_UP</span><span class="p">)</span>
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mouse_move_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DRAG</span><span class="p">)</span>
+        <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_sync_hover_state</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_MOVE</span><span class="p">)</span>
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_press_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">KEY_DOWN</span><span class="p">)</span>
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_release_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">KEY_UP</span><span class="p">)</span>
         <span class="n">actor</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pointer_enter_callback</span><span class="p">,</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_ENTER</span><span class="p">)</span>
@@ -1124,6 +1138,18 @@ document.write(`
         <span class="n">event</span><span class="o">.</span><span class="n">stop_propagation</span><span class="p">()</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_sync_hover_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Restore invalidated hover from a newly picked pointer movement.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The real pointer movement targeting this component.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hover_needs_sync</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pointer_enter_callback</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_ENTER</span><span class="p">))</span>
+
 <div class="viewcode-block" id="UI.pointer_enter_callback">
 <a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.UI.pointer_enter_callback">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">pointer_enter_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
@@ -1135,6 +1161,7 @@ document.write(`
 <span class="sd">        event : PointerEvent</span>
 <span class="sd">            The PyGfx pointer event object.</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hover_needs_sync</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span> <span class="o">=</span> <span class="bp">self</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">on_hover</span><span class="p">(</span><span class="n">event</span><span class="p">)</span></div>
 
@@ -1150,6 +1177,7 @@ document.write(`
 <span class="sd">        event : PointerEvent</span>
 <span class="sd">            The PyGfx pointer event object.</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hover_needs_sync</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span> <span class="ow">is</span> <span class="bp">self</span><span class="p">:</span>
             <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">on_dishover</span><span class="p">(</span><span class="n">event</span><span class="p">)</span></div>
@@ -2456,6 +2484,14 @@ document.write(`
 
         <span class="bp">self</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">update_visual_state</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset_interaction_state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Cancel transient button feedback while preserving toggle state."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">reset_interaction_state</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_pressed</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_hovered</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">is_pressed</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">is_hovered</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">update_visual_state</span><span class="p">()</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>

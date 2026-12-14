@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.window &#8212; FURY 2.2.0.dev94+g3cf9dfe69 documentation</title>
+    <title>fury.window &#8212; FURY 2.2.0.dev99+g311cd5105 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=3e3250d0"></script>
+    <script src="../../_static/documentation_options.js?v=b7a4ab84"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -482,6 +482,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">PIL.Image</span><span class="w"> </span><span class="kn">import</span> <span class="n">fromarray</span> <span class="k">as</span> <span class="n">image_from_array</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -524,7 +525,8 @@ document.write(`
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.motion</span><span class="w"> </span><span class="kn">import</span> <span class="n">Animation</span><span class="p">,</span> <span class="n">CameraAnimation</span><span class="p">,</span> <span class="n">Timeline</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.optpkg</span><span class="w"> </span><span class="kn">import</span> <span class="n">optional_package</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">UI</span><span class="p">,</span> <span class="n">UIContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">UI</span><span class="p">,</span> <span class="n">Loader2D</span><span class="p">,</span> <span class="n">UIContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIContextState</span>
 
 <span class="n">cv2</span><span class="p">,</span> <span class="n">have_cv2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">optional_package</span><span class="p">(</span>
     <span class="s2">"cv2"</span><span class="p">,</span>
@@ -1116,7 +1118,7 @@ document.write(`
 
 <div class="viewcode-block" id="render_screens">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.render_screens">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">render_screens</span><span class="p">(</span><span class="n">renderer</span><span class="p">,</span> <span class="n">screens</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">render_screens</span><span class="p">(</span><span class="n">renderer</span><span class="p">,</span> <span class="n">screens</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Render multiple screens within a single renderer update cycle.</span>
 
@@ -1130,6 +1132,8 @@ document.write(`
 <span class="sd">        Stats helper to display FPS overlay.</span>
 <span class="sd">    is_dirty : bool, optional</span>
 <span class="sd">        If True, triggers layout recalculations for UI elements.</span>
+<span class="sd">    overlay : Scene, optional</span>
+<span class="sd">        Full-canvas UI scene drawn above the screens and FPS stats.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">stats</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
@@ -1149,6 +1153,9 @@ document.write(`
     <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">stats</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
         <span class="n">stats</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">flush</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">overlay</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">renderer</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">overlay</span><span class="o">.</span><span class="n">ui_scene</span><span class="p">,</span> <span class="n">overlay</span><span class="o">.</span><span class="n">ui_camera</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
     <span class="n">renderer</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span></div>
 
@@ -1325,6 +1332,7 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_window_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setup_window</span><span class="p">(</span><span class="n">window_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_drag_target</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span> <span class="o">=</span> <span class="n">UIContextState</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="n">renderer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">renderer</span> <span class="o">=</span> <span class="n">Renderer</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">)</span>
@@ -1359,14 +1367,213 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_stats_initialized</span> <span class="o">=</span> <span class="kc">False</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_scene</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_generation</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_last_time</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_resync_pending</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_handle_canvas_event</span><span class="p">,</span>
+            <span class="s2">"pointer_down"</span><span class="p">,</span>
+            <span class="s2">"pointer_up"</span><span class="p">,</span>
+            <span class="s2">"pointer_move"</span><span class="p">,</span>
+            <span class="s2">"pointer_enter"</span><span class="p">,</span>
+            <span class="s2">"pointer_leave"</span><span class="p">,</span>
+            <span class="s2">"double_click"</span><span class="p">,</span>
+            <span class="s2">"wheel"</span><span class="p">,</span>
+            <span class="s2">"key_down"</span><span class="p">,</span>
+            <span class="s2">"key_up"</span><span class="p">,</span>
+            <span class="s2">"char"</span><span class="p">,</span>
+            <span class="s2">"close"</span><span class="p">,</span>
+            <span class="n">order</span><span class="o">=-</span><span class="mi">100</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># After modal blocking (-100) and ImGui capture (-99), before pygfx (0).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_resync_pointer_target</span><span class="p">,</span> <span class="s2">"pointer_move"</span><span class="p">,</span> <span class="s2">"pointer_down"</span><span class="p">,</span> <span class="n">order</span><span class="o">=-</span><span class="mi">1</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">imgui</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">enable_imgui</span><span class="p">(</span><span class="n">imgui_draw_function</span><span class="o">=</span><span class="n">imgui_draw_function</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="o">=</span> <span class="n">enable_events</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_enable_events</span><span class="p">(</span><span class="n">enable_events</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_resize</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">_size</span><span class="p">:</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_resize</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_size</span><span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="ShowManager.show_loader">
+<a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.show_loader">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">show_loader</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Show one modal loader over the entire canvas.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        message : str or None</span>
+<span class="sd">            Text beneath the spinner. None clears any previous message.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        TypeError</span>
+<span class="sd">            If `message` is not a string or None.</span>
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If the canvas is closed.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        The loader spins only while the event loop runs, so application work</span>
+<span class="sd">        must yield to it. Mouse and keyboard input is ignored until</span>
+<span class="sd">        :meth:`hide_loader` is called. Calling this again only changes the</span>
+<span class="sd">        message. ImGui output is hidden while the loader is visible.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">get_closed</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"cannot show loader on a closed canvas"</span><span class="p">)</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_canvas_size</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">canvas_size</span> <span class="o">=</span> <span class="n">size</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span> <span class="o">=</span> <span class="n">Loader2D</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader_scene</span> <span class="o">=</span> <span class="n">Scene</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader_scene</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">message</span> <span class="o">=</span> <span class="n">message</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+            <span class="k">return</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_generation</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"_fury_loader_</span><span class="si">{</span><span class="nb">id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_loader_generation</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">while</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">callbacks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader_generation</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"_fury_loader_</span><span class="si">{</span><span class="nb">id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_loader_generation</span><span class="si">}</span><span class="s2">"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span><span class="p">:</span>
+            <span class="c1"># The blocked pointer-up cannot re-enable controllers after the loader.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_toggle_screen_controllers</span><span class="p">(</span><span class="n">disable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="p">,</span> <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span><span class="p">)</span> <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span>
+        <span class="p">]</span>
+        <span class="k">for</span> <span class="n">controller</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span><span class="p">:</span>
+            <span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reset_interaction_state</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader_last_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">register_callback</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_update_loader</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">60</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stop_loader</span><span class="p">(</span><span class="n">redraw</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">raise</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="ShowManager.hide_loader">
+<a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.hide_loader">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hide_loader</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Hide the loader and restore the saved controller states."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop_loader</span><span class="p">(</span><span class="n">redraw</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_canvas_size</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the renderer's logical size once the canvas has an area.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple or None</span>
+<span class="sd">            Width and height in logical pixels, or None for an empty canvas.</span>
+<span class="sd">        """</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">logical_size</span>
+        <span class="k">return</span> <span class="n">size</span> <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">size</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stop_loader</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">redraw</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Stop loader animation and restore the saved controller states.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        redraw : bool, optional</span>
+<span class="sd">            Request a frame after cleanup if the canvas is still open.</span>
+<span class="sd">        """</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cancel_callback</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">controller</span><span class="p">,</span> <span class="n">enabled</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span><span class="p">:</span>
+            <span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="n">enabled</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_last_time</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">redraw</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">get_closed</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_loader</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Advance the active loader using elapsed time and request a frame."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">get_closed</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stop_loader</span><span class="p">(</span><span class="n">redraw</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">advance</span><span class="p">(</span><span class="n">now</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_last_time</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader_last_time</span> <span class="o">=</span> <span class="n">now</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reset_interaction_state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Release held input and mark the pointer target stale; keep focus."""</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_repeat_key_event</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_drag_target</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_resync_pending</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
+            <span class="n">pending</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">ui_elements</span><span class="p">)</span>
+            <span class="k">while</span> <span class="n">pending</span><span class="p">:</span>
+                <span class="n">element</span> <span class="o">=</span> <span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+                <span class="n">element</span><span class="o">.</span><span class="n">reset_interaction_state</span><span class="p">()</span>
+                <span class="n">pending</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">element</span><span class="o">.</span><span class="n">_children</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">io</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">io</span>
+            <span class="n">io</span><span class="o">.</span><span class="n">clear_events_queue</span><span class="p">()</span>
+            <span class="n">io</span><span class="o">.</span><span class="n">clear_input_keys</span><span class="p">()</span>
+            <span class="n">io</span><span class="o">.</span><span class="n">clear_input_mouse</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_handle_canvas_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Block disabled or modal canvas input and clean up the loader on close.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : dict</span>
+<span class="sd">            Raw input or close event supplied by the canvas.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event_type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"close"</span><span class="p">:</span>
+            <span class="c1"># A closing (possibly garbage-collected) window must not become active.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stop_loader</span><span class="p">(</span><span class="n">redraw</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">event</span><span class="p">[</span><span class="s2">"stop_propagation"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resync_pointer_target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Re-pick the pointer target before the first accepted press after a reset.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : dict</span>
+<span class="sd">            Accepted pointer move or press supplied by the canvas.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_resync_pending</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_resync_pending</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event_type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pointer_down"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">convert_event</span><span class="p">(</span>
+                <span class="p">{</span><span class="o">**</span><span class="n">event</span><span class="p">,</span> <span class="s2">"event_type"</span><span class="p">:</span> <span class="s2">"pointer_move"</span><span class="p">,</span> <span class="s2">"button"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"buttons"</span><span class="p">:</span> <span class="p">()}</span>
+            <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_handle_drag</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -1407,6 +1614,8 @@ document.write(`
 <span class="sd">        event : PointerEvent</span>
 <span class="sd">            The PyGfx pointer event object.</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DOWN</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_drag_target</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">target</span>
@@ -1431,11 +1640,17 @@ document.write(`
 <span class="sd">        event : KeyboardEvent</span>
 <span class="sd">            The PyGfx keyboard event object.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">active_ui</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">active_ui</span>
+        <span class="p">):</span>
             <span class="k">return</span>
 
         <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">EventType</span><span class="o">.</span><span class="n">KEY_DOWN</span><span class="p">:</span>
             <span class="n">UIContext</span><span class="o">.</span><span class="n">active_ui</span><span class="o">.</span><span class="n">on_key_press</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_repeat_key_event</span> <span class="o">=</span> <span class="n">event</span>
             <span class="n">call_later</span><span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_do_key_repeat</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
@@ -1457,6 +1672,8 @@ document.write(`
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_repeat_key_event"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">target_event</span><span class="p">:</span>
             <span class="k">return</span>
+
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">active_ui</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_repeat_key_event</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1588,6 +1805,7 @@ document.write(`
 <span class="sd">        size : tuple</span>
 <span class="sd">            The size (width, height) of the window in pixels.</span>
 <span class="sd">        """</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_resize</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
         <span class="n">UIContext</span><span class="o">.</span><span class="n">canvas_size</span> <span class="o">=</span> <span class="n">size</span>
         <span class="n">update_viewports</span><span class="p">(</span>
@@ -1617,11 +1835,27 @@ document.write(`
         <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_callbacks</span><span class="p">:</span>
             <span class="k">return</span>
 
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
+
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_qt</span><span class="p">:</span>
             <span class="n">qcall_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_repeat_callback</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">call_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_repeat_callback</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
         <span class="n">func</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">[</span><span class="mi">3</span><span class="p">:])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_run_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Run a one-shot callback with this manager's UI state active.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        func : callable</span>
+<span class="sd">            The function to be called.</span>
+<span class="sd">        *args : tuple</span>
+<span class="sd">            Arguments to pass to the function.</span>
+<span class="sd">        """</span>
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
+        <span class="n">func</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ShowManager.register_callback">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.register_callback">[docs]</a>
@@ -1660,9 +1894,9 @@ document.write(`
                 <span class="n">call_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_repeat_callback</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_qt</span><span class="p">:</span>
-                <span class="n">qcall_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+                <span class="n">qcall_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_run_callback</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">call_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span></div>
+                <span class="n">call_later</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_run_callback</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ShowManager.cancel_callback">
@@ -2369,14 +2603,24 @@ document.write(`
 <span class="sd">        ----------</span>
 <span class="sd">        value : bool</span>
 <span class="sd">            Set to True to enable events, False to disable them.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        Input is gated at the canvas boundary without changing renderer event</span>
+<span class="sd">        registration. Resize and close events remain enabled. A visible loader</span>
+<span class="sd">        keeps input blocked until it is hidden.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="o">=</span> <span class="n">value</span>
-        <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">enable_events</span><span class="p">()</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">disable_events</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
-            <span class="n">s</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="n">value</span></div>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reset_interaction_state</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">controller</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span>
+            <span class="p">]</span>
+        <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
+            <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">value</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">False</span>
+            <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ShowManager.get_fps">
@@ -2599,12 +2843,27 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span> <span class="o">=</span> <span class="n">Stats</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_stats_initialized</span> <span class="o">=</span> <span class="kc">True</span>
 
+        <span class="n">UIContext</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_frame_count</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="n">update_layout</span> <span class="o">=</span> <span class="kc">True</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame_count</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="kc">False</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_canvas_size</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">UIContext</span><span class="o">.</span><span class="n">canvas_size</span> <span class="o">=</span> <span class="n">size</span>
+        <span class="n">overlay</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">_get_size</span><span class="p">(),</span> <span class="n">size</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">update_layout</span><span class="p">()</span>
+            <span class="n">overlay</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_scene</span>
         <span class="n">render_screens</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">,</span> <span class="n">is_dirty</span><span class="o">=</span><span class="n">update_layout</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">,</span>
+            <span class="n">stats</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">,</span>
+            <span class="n">is_dirty</span><span class="o">=</span><span class="n">update_layout</span><span class="p">,</span>
+            <span class="n">overlay</span><span class="o">=</span><span class="n">overlay</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_imgui</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">request_draw</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_draw_canvas</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -2670,6 +2929,7 @@ document.write(`
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Close the rendering window and terminate the application if necessary.</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop_loader</span><span class="p">(</span><span class="n">redraw</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
 </div>
 

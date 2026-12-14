@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.ui.elements &#8212; FURY 2.2.0.dev94+g3cf9dfe69 documentation</title>
+    <title>fury.ui.elements &#8212; FURY 2.2.0.dev99+g311cd5105 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=3e3250d0"></script>
+    <script src="../../../_static/documentation_options.js?v=b7a4ab84"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -472,6 +472,7 @@ document.write(`
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"Icon2D"</span><span class="p">,</span>
+    <span class="s2">"Loader2D"</span><span class="p">,</span>
     <span class="s2">"TexturedButton2D"</span><span class="p">,</span>
     <span class="s2">"TextButton2D"</span><span class="p">,</span>
     <span class="s2">"TextBox2D"</span><span class="p">,</span>
@@ -500,10 +501,14 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnidentifiedImageError</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_mesh</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_colors</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_viz_icons</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">buffer_to_geometry</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_extension</span><span class="p">,</span> <span class="n">load_image</span><span class="p">,</span> <span class="n">load_image_texture</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventType</span><span class="p">,</span> <span class="n">Texture</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.material</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_mesh_material</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.primitive</span><span class="w"> </span><span class="kn">import</span> <span class="n">prim_ring</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.containers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageContainer2D</span><span class="p">,</span> <span class="n">Panel2D</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.core</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -530,6 +535,252 @@ document.write(`
 <span class="n">LOWERS</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"`1234567890-=[]\;',./"</span>
 <span class="n">UPPERS</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">'~!@#$%^&amp;*()_+</span><span class="si">{}</span><span class="s1">|:"&lt;&gt;?'</span>
 <span class="n">SHIFT_TRANS</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="n">maketrans</span><span class="p">(</span><span class="n">LOWERS</span><span class="p">,</span> <span class="n">UPPERS</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="Loader2D">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Loader2D</span><span class="p">(</span><span class="n">UI</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A three-arc spinner with a dimming overlay and optional message.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    size : (float, float)</span>
+<span class="sd">        Width and height in logical pixels.</span>
+<span class="sd">    position : (float, float)</span>
+<span class="sd">        Top-left corner in logical pixels.</span>
+<span class="sd">    message : str or None</span>
+<span class="sd">        Text displayed beneath the spinner. None clears the text.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If `message` is not a string or None.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The outer arc radius is capped at one quarter of the smaller loader</span>
+<span class="sd">    dimension.</span>
+<span class="sd">    """</span>
+
+    <span class="n">DEGREES_PER_SECOND</span> <span class="o">=</span> <span class="mi">200</span>
+    <span class="n">MAX_RADIUS</span> <span class="o">=</span> <span class="mi">72</span>
+    <span class="n">RING_WIDTH</span> <span class="o">=</span> <span class="mf">0.08</span>
+    <span class="n">RING_SEGMENTS</span> <span class="o">=</span> <span class="mi">108</span>
+    <span class="n">ARCS</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">30</span><span class="p">),</span>
+        <span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="mi">70</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">60</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">MESSAGE_MARGIN</span> <span class="o">=</span> <span class="mi">32</span>
+    <span class="n">MESSAGE_GAP</span> <span class="o">=</span> <span class="mi">12</span>
+    <span class="n">MESSAGE_BOTTOM_MARGIN</span> <span class="o">=</span> <span class="mi">28</span>
+
+<div class="viewcode-block" id="Loader2D.__init__">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">800</span><span class="p">),</span> <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the loader's visuals, message, and animation phase."""</span>
+        <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"message must be a string or None"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_message</span> <span class="o">=</span> <span class="n">message</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_phase</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_visible</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Create the overlay, message, and three arc meshes."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">overlay</span> <span class="o">=</span> <span class="n">Rectangle2D</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_dims</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="n">TextBlock2D</span><span class="p">(</span>
+            <span class="n">text</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_message</span><span class="p">,</span>
+            <span class="n">font_size</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span>
+            <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">justification</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span>
+            <span class="n">color</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">overlay</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">arcs</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">radius</span><span class="p">,</span> <span class="n">sweep</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ARCS</span><span class="p">:</span>
+            <span class="n">positions</span><span class="p">,</span> <span class="n">indices</span> <span class="o">=</span> <span class="n">prim_ring</span><span class="p">(</span>
+                <span class="n">inner_radius</span><span class="o">=</span><span class="n">radius</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">RING_WIDTH</span><span class="p">,</span>
+                <span class="n">outer_radius</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span>
+                <span class="n">circumferential_segments</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">RING_SEGMENTS</span><span class="p">,</span>
+                <span class="n">radial_segments</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">triangles</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">sweep</span> <span class="o">/</span> <span class="mi">360</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">RING_SEGMENTS</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="n">geometry</span> <span class="o">=</span> <span class="n">buffer_to_geometry</span><span class="p">(</span>
+                <span class="n">positions</span><span class="o">=</span><span class="n">positions</span><span class="p">,</span> <span class="n">indices</span><span class="o">=</span><span class="n">indices</span><span class="p">[:</span><span class="n">triangles</span><span class="p">]</span>
+            <span class="p">)</span>
+            <span class="n">material</span> <span class="o">=</span> <span class="n">create_mesh_material</span><span class="p">(</span>
+                <span class="n">material</span><span class="o">=</span><span class="s2">"basic"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">alpha_mode</span><span class="o">=</span><span class="s2">"blend"</span><span class="p">,</span> <span class="n">depth_write</span><span class="o">=</span><span class="kc">False</span>
+            <span class="p">)</span>
+            <span class="n">material</span><span class="o">.</span><span class="n">color</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">color</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">arcs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">create_mesh</span><span class="p">(</span><span class="n">geometry</span><span class="o">=</span><span class="n">geometry</span><span class="p">,</span> <span class="n">material</span><span class="o">=</span><span class="n">material</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">actor</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">overlay</span><span class="o">.</span><span class="n">actor</span><span class="p">,</span>
+            <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">arcs</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">actor</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">background</span><span class="o">.</span><span class="n">actor</span><span class="p">,</span>
+        <span class="p">):</span>
+            <span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">alpha_mode</span> <span class="o">=</span> <span class="s2">"blend"</span>
+            <span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">depth_test</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">depth_write</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">pick_write</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_rotations</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_actors</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the directly owned arc meshes.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list</span>
+<span class="sd">            Arc meshes, excluding the overlay and text actors.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">arcs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_size</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the loader dimensions in logical pixels.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Width and height.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_actors_position</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Position and scale the overlay, arcs, and message bounding box."""</span>
+        <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span>
+        <span class="n">center</span> <span class="o">=</span> <span class="n">position</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span> <span class="o">/</span> <span class="mi">2</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">MAX_RADIUS</span><span class="p">,</span> <span class="n">width</span> <span class="o">/</span> <span class="mi">4</span><span class="p">,</span> <span class="n">height</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">overlay</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">order</span><span class="p">,</span> <span class="n">arc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arcs</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+            <span class="n">arc</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">radius</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">set_actor_position</span><span class="p">(</span><span class="n">arc</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span><span class="p">,</span> <span class="n">sub_order</span><span class="o">=</span><span class="n">order</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span>
+            <span class="p">(</span>
+                <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">width</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">MESSAGE_MARGIN</span><span class="p">),</span>
+                <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">height</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">radius</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">MESSAGE_BOTTOM_MARGIN</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">radius</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">MESSAGE_GAP</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_layout</span><span class="p">()</span>
+
+<div class="viewcode-block" id="Loader2D.update_layout">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D.update_layout">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_layout</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Update message alignment while preserving overlay ordering."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">update_layout</span><span class="p">()</span>
+        <span class="n">text_position</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">actor</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">x</span><span class="p">,</span>
+            <span class="n">UIContext</span><span class="o">.</span><span class="n">canvas_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">actor</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">y</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_actor_position</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">actor</span><span class="p">,</span> <span class="n">text_position</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span><span class="p">,</span> <span class="n">sub_order</span><span class="o">=</span><span class="mi">4</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_actor_position</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">overlay</span><span class="o">.</span><span class="n">actor</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span><span class="p">,</span>
+            <span class="n">sub_order</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Loader2D.resize">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D.resize">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Resize the overlay and spinner in logical pixels.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        size : (float, float)</span>
+<span class="sd">            Width and height in logical pixels.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dims</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">overlay</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dims</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_actors_position</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_rotations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Apply the shared animation phase and each arc's start angle."""</span>
+        <span class="k">for</span> <span class="n">arc</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arcs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ARCS</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">half_angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_phase</span> <span class="o">+</span> <span class="n">start</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="n">arc</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">half_angle</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">half_angle</span><span class="p">))</span>
+
+<div class="viewcode-block" id="Loader2D.advance">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D.advance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">delta_time</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Advance rotation by elapsed seconds without changing geometry.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        delta_time : float</span>
+<span class="sd">            Elapsed time in seconds.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_phase</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_phase</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">DEGREES_PER_SECOND</span> <span class="o">*</span> <span class="n">delta_time</span><span class="p">)</span> <span class="o">%</span> <span class="mi">360</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_rotations</span><span class="p">()</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">message</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get or set the message; None clears it.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        str</span>
+<span class="sd">            Displayed text, or an empty string when cleared.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_message</span>
+
+    <span class="nd">@message</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set the message without revealing a hidden loader.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        message : str or None</span>
+<span class="sd">            Text beneath the arcs; None clears it.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        TypeError</span>
+<span class="sd">            If `message` is not a string or None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"message must be a string or None"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_message</span> <span class="o">=</span> <span class="n">message</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_message</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">update_alignment</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_layout</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_visible</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_message</span><span class="p">))</span>
+
+<div class="viewcode-block" id="Loader2D.set_visibility">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.Loader2D.set_visibility">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_visibility</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">visibility</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Show or hide the composite, keeping empty messages hidden.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        visibility : bool</span>
+<span class="sd">            Whether to show the overlay, arcs, and non-empty message.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_visible</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">visibility</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_visible</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_visible</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_message</span><span class="p">))</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="TexturedButton2D">
@@ -1635,6 +1886,14 @@ document.write(`
             <span class="n">y_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">TOP</span><span class="p">,</span>
             <span class="n">z_order</span><span class="o">=</span><span class="n">z_order</span><span class="p">,</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TextBox2D.reset_interaction_state">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.TextBox2D.reset_interaction_state">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset_interaction_state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Cancel held modifiers without changing text, focus, or CapsLock."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">reset_interaction_state</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shift_pressed</span> <span class="o">=</span> <span class="kc">False</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
