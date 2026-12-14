@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.actor.core &#8212; FURY 2.2.0.dev104+g5f844741e documentation</title>
+    <title>fury.actor.core &#8212; FURY 2.2.0.dev106+gd326a0cf8 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=17e97cf4"></script>
+    <script src="../../../_static/documentation_options.js?v=1b9d09b1"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1533,12 +1533,15 @@ document.write(`
     <span class="n">color_y</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
     <span class="n">color_z</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
     <span class="n">opacity</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">labels</span><span class="o">=</span><span class="p">(</span><span class="s2">"X"</span><span class="p">,</span> <span class="s2">"Y"</span><span class="p">,</span> <span class="s2">"Z"</span><span class="p">),</span>
+    <span class="n">label_font_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Create coordinate system axes using colored arrows.</span>
 
 <span class="sd">    The axes are represented as arrows with different colors:</span>
-<span class="sd">    red = X-axis, green = Y-axis, blue = Z-axis.</span>
+<span class="sd">    red = X-axis, green = Y-axis, blue = Z-axis. Each arrow is labeled at</span>
+<span class="sd">    its tip with a camera-facing text of the same color.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1553,12 +1556,21 @@ document.write(`
 <span class="sd">        Color for the Z-axis. Same formats as ``color_x``.</span>
 <span class="sd">    opacity : float, optional</span>
 <span class="sd">        Takes values from 0 (fully transparent) to 1 (opaque).</span>
+<span class="sd">    labels : sequence of 3 str or None, optional</span>
+<span class="sd">        Text shown at the tip of the X, Y and Z axes. None hides the labels.</span>
+<span class="sd">    label_font_size : float, optional</span>
+<span class="sd">        Label font size in screen pixels.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    Actor</span>
 <span class="sd">        An axes actor representing the coordinate axes with the specified</span>
-<span class="sd">        material and properties.</span>
+<span class="sd">        material and properties. The labels are its children.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``labels`` is not None and does not contain 3 strings.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1569,6 +1581,11 @@ document.write(`
 <span class="sd">    &gt;&gt;&gt; show_manager = window.ShowManager(scene=scene, size=(600, 600))</span>
 <span class="sd">    &gt;&gt;&gt; show_manager.start()</span>
 <span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor.planar</span><span class="w"> </span><span class="kn">import</span> <span class="n">text</span>
+
+    <span class="k">if</span> <span class="n">labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"labels must contain 3 strings for the X, Y and Z axes."</span><span class="p">)</span>
+
     <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
     <span class="n">directions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]])</span>
     <span class="n">color_x</span> <span class="o">=</span> <span class="n">normalize_colors</span><span class="p">(</span><span class="n">color_x</span><span class="p">)[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">3</span><span class="p">]</span>
@@ -1584,6 +1601,20 @@ document.write(`
     <span class="n">scales</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span>
 
     <span class="n">obj</span> <span class="o">=</span> <span class="n">arrow</span><span class="p">(</span><span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">directions</span><span class="o">=</span><span class="n">directions</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="n">scales</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">rgb</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+            <span class="n">labels</span><span class="p">,</span> <span class="n">directions</span><span class="p">,</span> <span class="n">scales</span><span class="p">,</span> <span class="n">colors</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">):</span>
+            <span class="n">label_actor</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span>
+                <span class="n">label</span><span class="p">,</span>
+                <span class="n">colors</span><span class="o">=</span><span class="n">rgb</span><span class="p">,</span>
+                <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mf">1.1</span> <span class="o">*</span> <span class="n">length</span> <span class="o">*</span> <span class="n">direction</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+                <span class="n">font_size</span><span class="o">=</span><span class="n">label_font_size</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">label_actor</span><span class="o">.</span><span class="n">screen_space</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">label_actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">depth_test</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">label_actor</span><span class="o">.</span><span class="n">render_order</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">label_actor</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">obj</span></div>
 
 
