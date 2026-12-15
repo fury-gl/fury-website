@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.ui.elements &#8212; FURY 2.2.0.dev111+g5ce1ad496 documentation</title>
+    <title>fury.ui.elements &#8212; FURY 2.2.0.dev114+g9532582c1 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=93b2743d"></script>
+    <script src="../../../_static/documentation_options.js?v=79f1803b"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -490,6 +490,7 @@ document.write(`
     <span class="s2">"PlaybackPanel"</span><span class="p">,</span>
     <span class="s2">"Card2D"</span><span class="p">,</span>
     <span class="s2">"SpinBox"</span><span class="p">,</span>
+    <span class="s2">"ColorPicker"</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -502,7 +503,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_mesh</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_colors</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">hsv2rgb</span><span class="p">,</span> <span class="n">normalize_colors</span><span class="p">,</span> <span class="n">rgb2hsv</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_viz_icons</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">buffer_to_geometry</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_extension</span><span class="p">,</span> <span class="n">load_image</span><span class="p">,</span> <span class="n">load_image_texture</span>
@@ -6557,6 +6558,267 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">validate_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">textbox</span><span class="o">.</span><span class="n">_message</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="ColorPicker">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.ColorPicker">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ColorPicker</span><span class="p">(</span><span class="n">UI</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A color picker with a hue bar and a saturation/value square.</span>
+
+<span class="sd">    Changing the hue re-bakes the square on the CPU (about 6 ms at</span>
+<span class="sd">    ``side=200``, growing with ``side**2``).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    position : (float, float), optional</span>
+<span class="sd">        Absolute coordinates (x, y) of the top-left corner.</span>
+<span class="sd">    side : int, optional</span>
+<span class="sd">        Side in pixels of the saturation/value square and height of the bar.</span>
+<span class="sd">    bar_width : int, optional</span>
+<span class="sd">        Width in pixels of the hue bar.</span>
+<span class="sd">    gap : int, optional</span>
+<span class="sd">        Space in pixels between the square and the bar.</span>
+<span class="sd">    handle_radius : int, optional</span>
+<span class="sd">        Outer radius in pixels of the handles, whose ring is 2 pixels thick.</span>
+<span class="sd">    initial_color : str, tuple, list or ndarray, optional</span>
+<span class="sd">        A hex string ("#FF0000"), RGB in [0, 1], or RGB in [0, 255].</span>
+<span class="sd">    z_order : int, optional</span>
+<span class="sd">        Stacking priority.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    sv_plane : ImageContainer2D</span>
+<span class="sd">        The saturation/value square.</span>
+<span class="sd">    hue_plane : ImageContainer2D</span>
+<span class="sd">        The hue bar.</span>
+<span class="sd">    sv_handle, hue_handle : Disk2D</span>
+<span class="sd">        Markers on the square and on the bar.</span>
+<span class="sd">    on_change : callable</span>
+<span class="sd">        Called with the picker whenever the color changes.</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># Below 1 so the color picked at the bottom of the bar reads back as the</span>
+    <span class="c1"># same hue instead of wrapping to 0.</span>
+    <span class="n">MAX_HUE</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="mf">1e-9</span>
+
+<div class="viewcode-block" id="ColorPicker.__init__">
+<a class="viewcode-back" href="../../../reference/fury.ui.html#fury.ui.ColorPicker.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="n">side</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+        <span class="n">bar_width</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+        <span class="n">gap</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+        <span class="n">handle_radius</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+        <span class="n">initial_color</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="n">z_order</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the picker."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_side</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">side</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_bar_width</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">bar_width</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_gap</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">gap</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_handle_radius</span> <span class="o">=</span> <span class="n">handle_radius</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ramp</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_hsv</span><span class="p">(</span><span class="n">initial_color</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">on_change</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">picker</span><span class="p">:</span> <span class="kc">None</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">,</span> <span class="n">z_order</span><span class="o">=</span><span class="n">z_order</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Create the planes and handles."""</span>
+        <span class="n">side</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span>
+        <span class="n">ones</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">side</span><span class="p">)</span>
+        <span class="n">bar</span> <span class="o">=</span> <span class="n">hsv2rgb</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_ramp</span><span class="p">,</span> <span class="n">ones</span><span class="p">,</span> <span class="n">ones</span><span class="p">],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span> <span class="o">=</span> <span class="n">ImageContainer2D</span><span class="p">(</span>
+            <span class="n">bar</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_bar_width</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_baked_hue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span> <span class="o">=</span> <span class="n">ImageContainer2D</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_square_image</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_baked_hue</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">side</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_handle_radius</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sv_handle</span> <span class="o">=</span> <span class="n">Disk2D</span><span class="p">(</span><span class="n">outer_radius</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">inner_radius</span><span class="o">=</span><span class="n">radius</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hue_handle</span> <span class="o">=</span> <span class="n">Disk2D</span><span class="p">(</span><span class="n">outer_radius</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">inner_radius</span><span class="o">=</span><span class="n">radius</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">plane</span><span class="p">,</span> <span class="n">handle</span><span class="p">,</span> <span class="n">callback</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sv_handle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drag_sv</span><span class="p">),</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_handle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drag_hue</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="p">(</span><span class="n">plane</span><span class="p">,</span> <span class="n">handle</span><span class="p">):</span>
+                <span class="n">part</span><span class="o">.</span><span class="n">on_left_mouse_button_pressed</span> <span class="o">=</span> <span class="n">callback</span>
+                <span class="n">part</span><span class="o">.</span><span class="n">on_left_mouse_button_dragged</span> <span class="o">=</span> <span class="n">callback</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+            <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sv_handle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_handle</span><span class="p">]</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_actors</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the actors composing this UI component.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list</span>
+<span class="sd">            Empty, the children hold the actors.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_size</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the size of the picker.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Width and height in pixels.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_side</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_gap</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bar_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_actors_position</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Place every part of the picker, the handles above the planes."""</span>
+        <span class="k">for</span> <span class="n">plane</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="p">):</span>
+            <span class="n">plane</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span>
+        <span class="k">for</span> <span class="n">handle</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sv_handle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_handle</span><span class="p">):</span>
+            <span class="n">handle</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">z_order</span> <span class="o">+</span> <span class="mi">1</span>
+
+        <span class="n">origin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">(</span><span class="n">x_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">LEFT</span><span class="p">,</span> <span class="n">y_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">TOP</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">origin</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span><span class="n">origin</span> <span class="o">+</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_side</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_gap</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh</span><span class="p">()</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hsv</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the hue, saturation and value of the color.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of float</span>
+<span class="sd">            Hue, saturation and value in [0, 1].</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">color</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the color.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of float</span>
+<span class="sd">            RGB in [0, 1].</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">hsv2rgb</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">))</span>
+
+    <span class="nd">@color</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">color</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">color</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set the color and notify ``on_change``.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        color : str, tuple, list or ndarray</span>
+<span class="sd">            A hex string ("#FF0000"), RGB in [0, 1], or RGB in [0, 255]. The</span>
+<span class="sd">            hue is kept for colors that have none (black, white, grays).</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_hsv</span><span class="p">(</span><span class="n">color</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_changed</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_to_hsv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">color</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Convert a color to HSV, keeping the current hue for black and grays.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        color : str, tuple, list or ndarray</span>
+<span class="sd">            A hex string, RGB in [0, 1], or RGB in [0, 255].</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Hue, saturation and value in [0, 1].</span>
+<span class="sd">        """</span>
+        <span class="n">rgb</span> <span class="o">=</span> <span class="n">normalize_colors</span><span class="p">(</span><span class="n">color</span><span class="p">)[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">hsv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rgb2hsv</span><span class="p">(</span><span class="n">rgb</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">hsv</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">hsv</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">hsv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">hsv</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_square_image</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hue</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the saturation/value square of a hue.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        hue : float</span>
+<span class="sd">            Hue in [0, 1].</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Float32 RGB image of shape (side, side, 3).</span>
+<span class="sd">        """</span>
+        <span class="n">s</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ramp</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ramp</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">hsv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">hue</span><span class="p">),</span> <span class="n">s</span><span class="p">,</span> <span class="n">v</span><span class="p">],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">hsv2rgb</span><span class="p">(</span><span class="n">hsv</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Refresh the picker and notify ``on_change``."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Re-bake the square if the hue changed and move the handles."""</span>
+        <span class="n">hue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">hue</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_baked_hue</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="o">.</span><span class="n">set_img</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_square_image</span><span class="p">(</span><span class="n">hue</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_baked_hue</span> <span class="o">=</span> <span class="n">hue</span>
+
+        <span class="n">s</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">left</span><span class="p">,</span> <span class="n">top</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sv_handle</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">left</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">,</span> <span class="n">top</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">),</span>
+            <span class="n">x_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">CENTER</span><span class="p">,</span>
+            <span class="n">y_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">CENTER</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">left</span><span class="p">,</span> <span class="n">top</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hue_handle</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">left</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bar_width</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">top</span> <span class="o">+</span> <span class="n">hue</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">),</span>
+            <span class="n">x_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">CENTER</span><span class="p">,</span>
+            <span class="n">y_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">CENTER</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_drag_sv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set saturation and value from a pointer event.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event.</span>
+<span class="sd">        """</span>
+        <span class="n">left</span><span class="p">,</span> <span class="n">top</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sv_plane</span><span class="o">.</span><span class="n">get_position</span><span class="p">()</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">top</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">([</span><span class="n">s</span><span class="p">,</span> <span class="n">v</span><span class="p">],</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_changed</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_drag_hue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set the hue from a pointer event.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The pointer event.</span>
+<span class="sd">        """</span>
+        <span class="n">top</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hue_plane</span><span class="o">.</span><span class="n">get_position</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hsv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">((</span><span class="n">event</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">top</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">MAX_HUE</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_changed</span><span class="p">()</span></div>
 
 </pre></div>
 <div class="section ablog__blog_comments">
