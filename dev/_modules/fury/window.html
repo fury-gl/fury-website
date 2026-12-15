@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.window &#8212; FURY 2.2.0.dev108+gf7f7fc40e documentation</title>
+    <title>fury.window &#8212; FURY 2.2.0.dev111+g5ce1ad496 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=264064b2"></script>
+    <script src="../../_static/documentation_options.js?v=93b2743d"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -485,11 +485,13 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">PIL.Image</span><span class="w"> </span><span class="kn">import</span> <span class="n">fromarray</span> <span class="k">as</span> <span class="n">image_from_array</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">glfw</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">ndimage</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor</span><span class="w"> </span><span class="kn">import</span> <span class="n">Group</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_axes_helper</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.actor.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_axes_helper</span><span class="p">,</span> <span class="n">create_line</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.colormap</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_colors</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn_on_args_to_kwargs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_image</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.lib</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -501,8 +503,11 @@ document.write(`
     <span class="n">Controller</span><span class="p">,</span>
     <span class="n">DirectionalLight</span><span class="p">,</span>
     <span class="n">EventType</span><span class="p">,</span>
+    <span class="n">Geometry</span><span class="p">,</span>
     <span class="n">GfxGroup</span><span class="p">,</span>
+    <span class="n">GlfwCanvas</span><span class="p">,</span>
     <span class="n">JupyterCanvas</span><span class="p">,</span>
+    <span class="n">LineMaterial</span><span class="p">,</span>
     <span class="n">MeshStandardMaterial</span><span class="p">,</span>
     <span class="n">OffscreenCanvas</span><span class="p">,</span>
     <span class="n">PerspectiveCamera</span><span class="p">,</span>
@@ -525,8 +530,9 @@ document.write(`
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.motion</span><span class="w"> </span><span class="kn">import</span> <span class="n">Animation</span><span class="p">,</span> <span class="n">CameraAnimation</span><span class="p">,</span> <span class="n">Timeline</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.optpkg</span><span class="w"> </span><span class="kn">import</span> <span class="n">optional_package</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">UI</span><span class="p">,</span> <span class="n">Loader2D</span><span class="p">,</span> <span class="n">UIContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">UI</span><span class="p">,</span> <span class="n">Icon2D</span><span class="p">,</span> <span class="n">Loader2D</span><span class="p">,</span> <span class="n">UIContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIContextState</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fury.ui.helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Anchor</span>
 
 <span class="n">cv2</span><span class="p">,</span> <span class="n">have_cv2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">optional_package</span><span class="p">(</span>
     <span class="s2">"cv2"</span><span class="p">,</span>
@@ -1239,6 +1245,30 @@ document.write(`
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_set_pointer_hidden</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">hidden</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Hide or show the OS mouse pointer over a canvas.</span>
+
+<span class="sd">    GLFW's "none" cursor is an all-transparent image that Windows draws as a</span>
+<span class="sd">    black square, so GLFW windows use the hidden-cursor input mode instead.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    canvas : BaseRenderCanvas</span>
+<span class="sd">        Canvas whose pointer is hidden or shown.</span>
+<span class="sd">    hidden : bool</span>
+<span class="sd">        True to hide the pointer.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">canvas</span><span class="o">.</span><span class="n">get_closed</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="c1"># rendercanvas has no public GLFW window handle; fall back to its own cursor.</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">GlfwCanvas</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="s2">"_window"</span><span class="p">):</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="n">glfw</span><span class="o">.</span><span class="n">CURSOR_HIDDEN</span> <span class="k">if</span> <span class="n">hidden</span> <span class="k">else</span> <span class="n">glfw</span><span class="o">.</span><span class="n">CURSOR_NORMAL</span>
+        <span class="n">glfw</span><span class="o">.</span><span class="n">set_input_mode</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">_window</span><span class="p">,</span> <span class="n">glfw</span><span class="o">.</span><span class="n">CURSOR</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">canvas</span><span class="o">.</span><span class="n">set_cursor</span><span class="p">(</span><span class="s2">"none"</span> <span class="k">if</span> <span class="n">hidden</span> <span class="k">else</span> <span class="s2">"default"</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="ShowManager">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ShowManager</span><span class="p">:</span>
@@ -1289,6 +1319,8 @@ document.write(`
 <span class="sd">        A function that updates the ImGui UI elements each frame.</span>
 <span class="sd">    """</span>
 
+    <span class="n">_STROKE_INITIAL_CAPACITY</span> <span class="o">=</span> <span class="mi">64</span>
+
 <div class="viewcode-block" id="ShowManager.__init__">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -1332,6 +1364,17 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_window_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setup_window</span><span class="p">(</span><span class="n">window_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_drag_target</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pencil_scene</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_strokes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_color</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_thickness</span> <span class="o">=</span> <span class="mf">2.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_plane_point</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_size</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ui_state</span> <span class="o">=</span> <span class="n">UIContextState</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="n">renderer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1354,6 +1397,12 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_handle_key_event</span><span class="p">,</span>
             <span class="n">EventType</span><span class="o">.</span><span class="n">KEY_DOWN</span><span class="p">,</span>
             <span class="n">EventType</span><span class="o">.</span><span class="n">KEY_UP</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">add_event_handler</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_handle_drawing</span><span class="p">,</span>
+            <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DOWN</span><span class="p">,</span>
+            <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_UP</span><span class="p">,</span>
+            <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_MOVE</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_total_screens</span> <span class="o">=</span> <span class="mi">0</span>
@@ -1528,6 +1577,9 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_repeat_key_event</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_dragging</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_drag_target</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hide_pencil</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_resync_pending</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
             <span class="n">pending</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">ui_elements</span><span class="p">)</span>
@@ -1603,7 +1655,7 @@ document.write(`
 <span class="sd">            If True, deactivates the screen controllers; if False, enables them.</span>
 <span class="sd">        """</span>
         <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
-            <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">disable</span>
+            <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="ow">not</span> <span class="p">(</span><span class="n">disable</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_register_drag</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -2613,15 +2665,273 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_reset_interaction_state</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_set_controllers_enabled</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_controllers_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set the camera controllers' state, unless drawing owns the camera.</span>
+
+<span class="sd">        A visible loader keeps the controllers off; the state is applied when it</span>
+<span class="sd">        hides.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        enabled : bool</span>
+<span class="sd">            Whether the controllers should be enabled.</span>
+<span class="sd">        """</span>
+        <span class="n">enabled</span> <span class="o">=</span> <span class="n">enabled</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">controller</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span>
+                <span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">enabled</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">controller</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_controller_states</span>
             <span class="p">]</span>
+            <span class="k">return</span>
         <span class="k">for</span> <span class="n">screen</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
-            <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">value</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader_callback_name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">False</span>
-            <span class="p">)</span></div>
+            <span class="n">screen</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="n">enabled</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">drawing_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Whether free-hand drawing is enabled.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        bool</span>
+<span class="sd">            True if dragging with the left button draws strokes.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span>
+
+<div class="viewcode-block" id="ShowManager.enable_drawing">
+<a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.enable_drawing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">enable_drawing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">thickness</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">pencil_color</span><span class="o">=</span><span class="s2">"#808080"</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Enable free-hand drawing with the left mouse button.</span>
+
+<span class="sd">        Each drag adds a line on the camera-facing plane through the scene</span>
+<span class="sd">        center. A pencil icon replaces the mouse pointer and the camera controllers</span>
+<span class="sd">        are disabled until `disable_drawing` is called.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        color : tuple or str, optional</span>
+<span class="sd">            RGB, RGBA or HEX color of new strokes.</span>
+<span class="sd">        thickness : float, optional</span>
+<span class="sd">            Thickness of new strokes in logical pixels.</span>
+<span class="sd">        pencil_color : tuple or str, optional</span>
+<span class="sd">            RGB, RGBA or HEX color of the pencil icon.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_color</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">normalize_colors</span><span class="p">(</span><span class="n">color</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_thickness</span> <span class="o">=</span> <span class="n">thickness</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span> <span class="o">=</span> <span class="n">Icon2D</span><span class="p">(</span><span class="s2">"pencil"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">z_order</span> <span class="o">=</span> <span class="mi">100</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">pick_write</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">color</span> <span class="o">=</span> <span class="n">pencil_color</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_set_controllers_enabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ShowManager.disable_drawing">
+<a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.disable_drawing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">disable_drawing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Disable free-hand drawing and restore the camera controllers."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_hide_pencil</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_set_controllers_enabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">enable_events</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_hide_pencil</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Hide the pencil icon, if any, and show the OS pointer again."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">_set_pointer_hidden</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ShowManager.clear_drawing">
+<a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.clear_drawing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear_drawing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Remove every stroke drawn so far."""</span>
+        <span class="k">for</span> <span class="n">stroke</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strokes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">stroke</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">stroke</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">stroke</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_strokes</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_handle_drawing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Draw strokes and move the pencil icon from global pointer events.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The PyGfx pointer event object.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drawing</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">screen</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">viewport</span><span class="o">.</span><span class="n">is_inside</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">y</span><span class="p">)),</span> <span class="kc">None</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_DOWN</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">screen</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="o">=</span> <span class="n">screen</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_plane_point</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_plane_center</span><span class="p">(</span><span class="n">screen</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span>
+                    <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_STROKE_INITIAL_CAPACITY</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_on_plane</span><span class="p">(</span><span class="n">event</span><span class="p">),</span>
+                    <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_size</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="k">elif</span> <span class="n">event</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">EventType</span><span class="o">.</span><span class="n">POINTER_MOVE</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_move_pencil</span><span class="p">(</span><span class="n">screen</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_extend_stroke</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stroke_plane_center</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">screen</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Find the point the stroke plane passes through, ignoring earlier strokes.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        screen : Screen</span>
+<span class="sd">            Screen being drawn on.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray, shape (3,)</span>
+<span class="sd">            Center of the bounding box of the non-stroke actors, or the point in</span>
+<span class="sd">            front of the camera midway (geometrically) between its near and far</span>
+<span class="sd">            planes when there are none.</span>
+<span class="sd">        """</span>
+        <span class="n">boxes</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">box</span>
+            <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">main_scene</span><span class="o">.</span><span class="n">children</span>
+            <span class="k">if</span> <span class="n">child</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_strokes</span>
+            <span class="ow">and</span> <span class="p">(</span><span class="n">box</span> <span class="o">:=</span> <span class="n">child</span><span class="o">.</span><span class="n">get_world_bounding_box</span><span class="p">())</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">boxes</span><span class="p">:</span>
+            <span class="n">camera</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">camera</span>
+            <span class="n">depth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">near</span> <span class="o">*</span> <span class="n">camera</span><span class="o">.</span><span class="n">far</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">position</span> <span class="o">+</span> <span class="n">depth</span> <span class="o">*</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span>
+        <span class="n">boxes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">boxes</span><span class="p">)</span>
+        <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">boxes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">boxes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_pointer_on_plane</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Unproject a pointer position onto the current stroke plane.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The PyGfx pointer event object.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray, shape (3,)</span>
+<span class="sd">            World position under the pointer on the camera-facing stroke plane.</span>
+<span class="sd">        """</span>
+        <span class="n">camera</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span><span class="o">.</span><span class="n">camera</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span><span class="o">.</span><span class="n">viewport</span><span class="o">.</span><span class="n">rect</span>
+        <span class="n">ndc</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="n">width</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="n">height</span><span class="p">)</span>
+        <span class="n">near</span><span class="p">,</span> <span class="n">far</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">linalg</span><span class="o">.</span><span class="n">vec_transform</span><span class="p">(</span>
+                <span class="n">linalg</span><span class="o">.</span><span class="n">vec_unproject</span><span class="p">(</span>
+                    <span class="n">ndc</span><span class="p">,</span> <span class="n">camera</span><span class="o">.</span><span class="n">projection_matrix_inverse</span><span class="p">,</span> <span class="n">matrix_is_inv</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="n">d</span>
+                <span class="p">),</span>
+                <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">forward</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">forward</span>
+        <span class="n">ray</span> <span class="o">=</span> <span class="n">far</span> <span class="o">-</span> <span class="n">near</span>
+        <span class="k">return</span> <span class="n">near</span> <span class="o">+</span> <span class="n">ray</span> <span class="o">*</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_plane_point</span> <span class="o">-</span> <span class="n">near</span><span class="p">)</span> <span class="o">@</span> <span class="n">forward</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
+            <span class="n">ray</span> <span class="o">@</span> <span class="n">forward</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extend_stroke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Append the pointer position to the current stroke and update its line.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The PyGfx pointer event object.</span>
+<span class="sd">        """</span>
+        <span class="n">point</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pointer_on_plane</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_size</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">point</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span><span class="p">[</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]):</span>
+            <span class="k">return</span>
+        <span class="n">grown</span> <span class="o">=</span> <span class="n">size</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">grown</span><span class="p">:</span>
+            <span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">2</span> <span class="o">*</span> <span class="n">size</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">point</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+            <span class="n">points</span><span class="p">[:</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span> <span class="o">=</span> <span class="n">points</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span><span class="p">[</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">point</span>
+        <span class="n">size</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_size</span> <span class="o">=</span> <span class="n">size</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">grown</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">positions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">positions</span>
+            <span class="n">positions</span><span class="o">.</span><span class="n">update_range</span><span class="p">(</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">positions</span><span class="o">.</span><span class="n">draw_range</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># Unused capacity repeats a stroke point, so the bounding box stays exact.</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">Geometry</span><span class="p">(</span><span class="n">positions</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_points</span><span class="p">)</span>
+        <span class="n">geometry</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">draw_range</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span> <span class="o">=</span> <span class="n">create_line</span><span class="p">(</span>
+                <span class="n">geometry</span><span class="p">,</span>
+                <span class="n">LineMaterial</span><span class="p">(</span>
+                    <span class="n">color</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_color</span><span class="p">,</span>
+                    <span class="n">thickness</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_thickness</span><span class="p">,</span>
+                    <span class="n">pick_write</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                    <span class="n">depth_test</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="p">),</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span><span class="o">.</span><span class="n">render_order</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_screen</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_strokes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stroke_actor</span><span class="o">.</span><span class="n">geometry</span> <span class="o">=</span> <span class="n">geometry</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_move_pencil</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">screen</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Place the pencil icon at the pointer and hide the OS pointer while it shows.</span>
+
+<span class="sd">        The icon is hidden when the pointer is outside every screen or over UI.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        screen : Screen or None</span>
+<span class="sd">            Screen under the pointer, if any.</span>
+<span class="sd">        event : PointerEvent</span>
+<span class="sd">            The PyGfx pointer event object.</span>
+<span class="sd">        """</span>
+        <span class="n">visible</span> <span class="o">=</span> <span class="n">screen</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">hot_ui</span>
+        <span class="k">if</span> <span class="n">visible</span><span class="p">:</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">viewport</span><span class="o">.</span><span class="n">rect</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pencil_scene</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="p">:</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pencil_scene</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_pencil_scene</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="p">)</span>
+                <span class="n">screen</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_pencil_scene</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">scene</span>
+            <span class="c1"># UI coordinates are canvas-relative while the overlay camera covers</span>
+            <span class="c1"># only this screen's viewport.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">set_position</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">x</span><span class="p">,</span> <span class="n">UIContext</span><span class="o">.</span><span class="n">canvas_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">height</span> <span class="o">+</span> <span class="n">event</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">y</span><span class="p">),</span>
+                <span class="n">y_anchor</span><span class="o">=</span><span class="n">Anchor</span><span class="o">.</span><span class="n">BOTTOM</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">visible</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">actor</span><span class="o">.</span><span class="n">visible</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pencil</span><span class="o">.</span><span class="n">set_visibility</span><span class="p">(</span><span class="n">visible</span><span class="p">)</span>
+            <span class="n">_set_pointer_hidden</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="n">visible</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ShowManager.get_fps">
 <a class="viewcode-back" href="../../reference/fury.window.html#fury.window.ShowManager.get_fps">[docs]</a>
