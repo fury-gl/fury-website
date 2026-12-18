@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.motion.core &#8212; FURY 2.2.0.dev125+g1587d5fec documentation</title>
+    <title>fury.motion.core &#8212; FURY 2.3.0.dev3+ga22eb6000 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=7b160fca"></script>
+    <script src="../../../_static/documentation_options.js?v=4abd29ff"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -537,12 +537,13 @@ document.write(`
         <span class="c1"># self._transform = Transform()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_general_callbacks</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback_inherited</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="c1"># Adding actors to the animation</span>
         <span class="k">if</span> <span class="n">actors</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">add_actor</span><span class="p">(</span><span class="n">actors</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">callback</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">callback</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">inherited</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Set recording callback on this animation and its descendants.</span>
 
@@ -550,10 +551,21 @@ document.write(`
 <span class="sd">        ----------</span>
 <span class="sd">        callback : callable or None</span>
 <span class="sd">            Function used to record this animation, or None to clear it.</span>
+<span class="sd">        inherited : bool, optional</span>
+<span class="sd">            Whether the callback was inherited from a parent animation or</span>
+<span class="sd">            Timeline.</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">inherited</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback_inherited</span>
+        <span class="p">):</span>
+            <span class="k">return</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span> <span class="o">=</span> <span class="n">callback</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record_callback_inherited</span> <span class="o">=</span> <span class="n">inherited</span> <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">False</span>
         <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="p">:</span>
-            <span class="n">animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="n">callback</span><span class="p">)</span>
+            <span class="n">animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="n">callback</span><span class="p">,</span> <span class="n">inherited</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Animation.update_duration">
 <a class="viewcode-back" href="../../../reference/fury.motion.html#fury.motion.Animation.update_duration">[docs]</a>
@@ -1541,7 +1553,7 @@ document.write(`
         <span class="n">timeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">timeline</span>
         <span class="k">for</span> <span class="n">child_animation</span> <span class="ow">in</span> <span class="n">animations</span><span class="p">:</span>
             <span class="n">child_animation</span><span class="o">.</span><span class="n">parent_animation</span> <span class="o">=</span> <span class="bp">self</span>
-            <span class="n">child_animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span><span class="p">)</span>
+            <span class="n">child_animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_record_callback</span><span class="p">,</span> <span class="n">inherited</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">child_animation</span><span class="o">.</span><span class="n">update_motion_path</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child_animation</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1697,6 +1709,8 @@ document.write(`
         <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="p">:</span>
             <span class="n">animation</span><span class="o">.</span><span class="n">parent_animation</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">animation</span><span class="o">.</span><span class="n">timeline</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">animation</span><span class="o">.</span><span class="n">_record_callback_inherited</span><span class="p">:</span>
+                <span class="n">animation</span><span class="o">.</span><span class="n">_set_record_callback</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">inherited</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_animations</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
