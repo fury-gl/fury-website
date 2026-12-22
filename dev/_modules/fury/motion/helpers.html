@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.motion.helpers &#8212; FURY 2.3.0.dev15+g0da4508ad documentation</title>
+    <title>fury.motion.helpers &#8212; FURY 2.3.0.dev18+gd66debb3c documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=14fc56b1"></script>
+    <script src="../../../_static/documentation_options.js?v=b123d9df"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -470,6 +470,8 @@ document.write(`
                    <h1>Source code for fury.motion.helpers</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Interpolation functions for keyframes."""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_right</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial</span><span class="w"> </span><span class="kn">import</span> <span class="n">transform</span>
 
@@ -542,10 +544,11 @@ document.write(`
 <span class="sd">    float or int</span>
 <span class="sd">        The previous timestamp.</span>
 <span class="sd">    """</span>
-    <span class="k">for</span> <span class="n">timestamp</span> <span class="ow">in</span> <span class="n">timestamps</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">include_last</span> <span class="k">else</span> <span class="n">timestamps</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="n">timestamp</span> <span class="o">&lt;=</span> <span class="n">current_time</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">timestamp</span>
-    <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+    <span class="k">if</span> <span class="n">current_time</span> <span class="o">!=</span> <span class="n">current_time</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">last_index</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">timestamps</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">include_last</span> <span class="k">else</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">bisect_right</span><span class="p">(</span><span class="n">timestamps</span><span class="p">,</span> <span class="n">current_time</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last_index</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="n">index</span><span class="p">]</span></div>
 
 
 
@@ -560,7 +563,7 @@ document.write(`
 <span class="sd">    timestamps : ndarray</span>
 <span class="sd">        Sorted list of timestamps.</span>
 <span class="sd">    current_time : float or int</span>
-<span class="sd">        The time to get previous timestamp for.</span>
+<span class="sd">        The time to get next timestamp for.</span>
 <span class="sd">    include_first : bool, optional</span>
 <span class="sd">        If `True`, even the first timestamp will be considered a valid next</span>
 <span class="sd">        timestamp.</span>
@@ -570,10 +573,13 @@ document.write(`
 <span class="sd">    float or int</span>
 <span class="sd">        The next timestamp.</span>
 <span class="sd">    """</span>
-    <span class="k">for</span> <span class="n">timestamp</span> <span class="ow">in</span> <span class="n">timestamps</span><span class="p">[:]</span> <span class="k">if</span> <span class="n">include_first</span> <span class="k">else</span> <span class="n">timestamps</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="k">if</span> <span class="n">timestamp</span> <span class="o">&gt;</span> <span class="n">current_time</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">timestamp</span>
-    <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></div>
+    <span class="k">if</span> <span class="n">current_time</span> <span class="o">!=</span> <span class="n">current_time</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">first_index</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">include_first</span> <span class="k">else</span> <span class="mi">1</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+        <span class="nb">max</span><span class="p">(</span><span class="n">bisect_right</span><span class="p">(</span><span class="n">timestamps</span><span class="p">,</span> <span class="n">current_time</span><span class="p">),</span> <span class="n">first_index</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">timestamps</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">timestamps</span><span class="p">[</span><span class="n">index</span><span class="p">]</span></div>
 
 
 
