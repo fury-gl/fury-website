@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.motion.core &#8212; FURY 2.3.0.dev24+gef42fcf1f documentation</title>
+    <title>fury.motion.core &#8212; FURY 2.3.0.dev30+g01d0979b2 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=744b1e4d"></script>
+    <script src="../../../_static/documentation_options.js?v=55e95791"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -471,6 +471,7 @@ document.write(`
 <span></span><span class="sd">"""Animation module."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">perf_counter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
 
@@ -484,6 +485,29 @@ document.write(`
     <span class="n">slerp</span><span class="p">,</span>
     <span class="n">step_interpolator</span><span class="p">,</span>
 <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_quaternion</span><span class="p">(</span><span class="n">rotation</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return an interpolated rotation as a quaternion.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rotation : ndarray</span>
+<span class="sd">        Euler angles in degrees or an xyzw quaternion.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        The rotation as an xyzw quaternion.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rotation</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">rotation</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rotation</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">rotation</span>
+    <span class="k">return</span> <span class="n">transform</span><span class="o">.</span><span class="n">Rotation</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span>
+        <span class="s2">"zxy"</span><span class="p">,</span> <span class="n">rotation</span><span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="n">degrees</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">as_quat</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="Animation">
@@ -1415,17 +1439,12 @@ document.write(`
 <span class="sd">            as_quat is True.</span>
 <span class="sd">        """</span>
         <span class="n">rot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="s2">"rotation"</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rot</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">as_quat</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">rot</span>
+        <span class="k">if</span> <span class="n">as_quat</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_as_quaternion</span><span class="p">(</span><span class="n">rot</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">rot</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
             <span class="n">r</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">Rotation</span><span class="o">.</span><span class="n">from_quat</span><span class="p">(</span><span class="n">rot</span><span class="p">)</span>
-            <span class="n">degrees</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">as_euler</span><span class="p">(</span><span class="s2">"zxy"</span><span class="p">,</span> <span class="n">degrees</span><span class="o">=</span><span class="kc">True</span><span class="p">)[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span>
-            <span class="k">return</span> <span class="n">degrees</span>
-        <span class="k">elif</span> <span class="ow">not</span> <span class="n">as_quat</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">rot</span>
-        <span class="k">return</span> <span class="n">transform</span><span class="o">.</span><span class="n">Rotation</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span>
-            <span class="s2">"zxy"</span><span class="p">,</span> <span class="n">rot</span><span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="n">degrees</span><span class="o">=</span><span class="kc">True</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">as_quat</span><span class="p">()</span></div>
+            <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">as_euler</span><span class="p">(</span><span class="s2">"zxy"</span><span class="p">,</span> <span class="n">degrees</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="o">...</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span>
+        <span class="k">return</span> <span class="n">rot</span></div>
 
 
 <div class="viewcode-block" id="Animation.get_scale">
@@ -1825,6 +1844,47 @@ document.write(`
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_timestamp</span> <span class="o">=</span> <span class="n">time</span>
 
+        <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">sample</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">getter</span><span class="p">,</span> <span class="n">default</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""</span>
+<span class="sd">            Save raw callback values only for getters that have not been overridden.</span>
+
+<span class="sd">            Parameters</span>
+<span class="sd">            ----------</span>
+<span class="sd">            attrib : str</span>
+<span class="sd">                Animated property.</span>
+<span class="sd">            getter, default : callable</span>
+<span class="sd">                Bound getter and its original implementation on Animation.</span>
+
+<span class="sd">            Returns</span>
+<span class="sd">            -------</span>
+<span class="sd">            ndarray or float</span>
+<span class="sd">                Value for the actor, with rotations expressed as quaternions.</span>
+<span class="sd">            """</span>
+            <span class="n">reuse</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">attrib</span><span class="p">][</span><span class="s2">"callbacks"</span><span class="p">]</span>
+                <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">getter</span><span class="p">,</span> <span class="s2">"__func__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="n">default</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">reuse</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">attrib</span> <span class="o">==</span> <span class="s2">"rotation"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">getter</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">as_quat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">getter</span><span class="p">(</span><span class="n">time</span><span class="p">)</span>
+
+            <span class="c1"># A later interpolator may reuse the buffer before matrix composition.</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="k">elif</span> <span class="n">reuse</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">reuse</span><span class="p">:</span>
+                <span class="n">values</span><span class="p">[</span><span class="n">attrib</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+                <span class="k">if</span> <span class="n">attrib</span> <span class="o">==</span> <span class="s2">"rotation"</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">_as_quaternion</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">value</span>
+
         <span class="c1"># actors properties</span>
         <span class="k">if</span> <span class="n">in_scene</span><span class="p">:</span>
             <span class="n">position</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1832,13 +1892,15 @@ document.write(`
             <span class="n">scale_factors</span> <span class="o">=</span> <span class="kc">None</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="s2">"position"</span><span class="p">):</span>
-                <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">(</span><span class="n">time</span><span class="p">)</span>
+                <span class="n">position</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="s2">"position"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_position</span><span class="p">,</span> <span class="n">Animation</span><span class="o">.</span><span class="n">get_position</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="s2">"rotation"</span><span class="p">):</span>
-                <span class="n">rotation_quat</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_rotation</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">as_quat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="n">rotation_quat</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span>
+                    <span class="s2">"rotation"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_rotation</span><span class="p">,</span> <span class="n">Animation</span><span class="o">.</span><span class="n">get_rotation</span>
+                <span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="s2">"scale"</span><span class="p">):</span>
-                <span class="n">scale_factors</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_scale</span><span class="p">(</span><span class="n">time</span><span class="p">)</span>
+                <span class="n">scale_factors</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="s2">"scale"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_scale</span><span class="p">,</span> <span class="n">Animation</span><span class="o">.</span><span class="n">get_scale</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="p">(</span>
                 <span class="n">position</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
@@ -1857,7 +1919,7 @@ document.write(`
                     <span class="n">actor</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">matrix</span> <span class="o">=</span> <span class="n">transform_matrix</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="s2">"opacity"</span><span class="p">):</span>
-                <span class="n">opacity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_opacity</span><span class="p">(</span><span class="n">time</span><span class="p">)</span>
+                <span class="n">opacity</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="s2">"opacity"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_opacity</span><span class="p">,</span> <span class="n">Animation</span><span class="o">.</span><span class="n">get_opacity</span><span class="p">)</span>
                 <span class="n">opacity_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">opacity</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
                 <span class="k">if</span> <span class="n">opacity_arr</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
                     <span class="n">warn</span><span class="p">(</span>
@@ -1871,7 +1933,7 @@ document.write(`
                         <span class="n">actor</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">opacity</span> <span class="o">=</span> <span class="n">opacity_val</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="s2">"color"</span><span class="p">):</span>
-                <span class="n">color</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_color</span><span class="p">(</span><span class="n">time</span><span class="p">)</span>
+                <span class="n">color</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="s2">"color"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_color</span><span class="p">,</span> <span class="n">Animation</span><span class="o">.</span><span class="n">get_color</span><span class="p">)</span>
                 <span class="n">color</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">color</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">()[:</span><span class="mi">3</span><span class="p">]</span>
                 <span class="k">for</span> <span class="n">actor</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">actors</span><span class="p">:</span>
                     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">actor</span><span class="p">,</span> <span class="s2">"geometry"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">actor</span><span class="o">.</span><span class="n">geometry</span><span class="p">,</span> <span class="s2">"colors"</span><span class="p">):</span>
@@ -1881,11 +1943,15 @@ document.write(`
                                 <span class="n">colors_data</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">color</span>
                                 <span class="n">actor</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">colors</span><span class="o">.</span><span class="n">update_range</span><span class="p">()</span>
 
-        <span class="k">for</span> <span class="n">attrib</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">:</span>
-            <span class="n">callbacks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"callbacks"</span><span class="p">,</span> <span class="p">[])</span>
-            <span class="k">if</span> <span class="n">callbacks</span> <span class="o">!=</span> <span class="p">[]</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="n">attrib</span><span class="p">):</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span>
-                <span class="p">[</span><span class="n">cbk</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">cbk</span> <span class="ow">in</span> <span class="n">callbacks</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">attrib</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">callbacks</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"callbacks"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">callbacks</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_interpolatable</span><span class="p">(</span><span class="n">attrib</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">attrib</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">attrib</span><span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">callback</span> <span class="ow">in</span> <span class="n">callbacks</span><span class="p">:</span>
+                    <span class="n">callback</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
         <span class="c1"># Executing general callbacks that's not related to any attribute</span>
         <span class="p">[</span><span class="n">callback</span><span class="p">(</span><span class="n">time</span><span class="p">)</span> <span class="k">for</span> <span class="n">callback</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_general_callbacks</span><span class="p">]</span>
