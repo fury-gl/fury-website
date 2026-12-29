@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.window &#8212; FURY 2.3.0.dev33+g675aad0dc documentation</title>
+    <title>fury.window &#8212; FURY 2.3.0.dev35+g10246e0fe documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=34324f0b"></script>
+    <script src="../../_static/documentation_options.js?v=a94752d1"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -2406,7 +2406,6 @@ document.write(`
 <span class="sd">                The disk or label click event containing the target actor with the</span>
 <span class="sd">                _axes_direction attribute set.</span>
 <span class="sd">            """</span>
-            <span class="k">nonlocal</span> <span class="n">camera_rotation</span><span class="p">,</span> <span class="n">object_rotation</span>
             <span class="n">axis_direction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">_axes_direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">stop_propagation</span><span class="p">()</span>
             <span class="n">view_from</span> <span class="o">=</span> <span class="n">axis_direction</span>
@@ -2427,8 +2426,6 @@ document.write(`
                 <span class="n">view_up</span><span class="o">=</span><span class="n">view_up</span><span class="p">,</span>
                 <span class="n">flip_on_repeat</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">camera_rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">object_rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
             <span class="n">_axes_helper_render_callback</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_click_callback</span><span class="p">(</span><span class="n">axis_direction</span><span class="p">)</span>
 
@@ -2457,24 +2454,13 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">[</span><span class="n">screen</span><span class="p">]</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">ui_scene</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span><span class="p">)</span>
 
         <span class="n">camera</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">[</span><span class="n">screen</span><span class="p">]</span><span class="o">.</span><span class="n">camera</span>
-        <span class="n">camera_rotation</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">rotation</span>
-        <span class="n">object_rotation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span>
+        <span class="n">helper</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">_axes_helper_render_callback</span><span class="p">():</span>
 <span class="w">            </span><span class="sd">"""Update the axes helper according to camera rotation."""</span>
-            <span class="k">nonlocal</span> <span class="n">camera_rotation</span><span class="p">,</span> <span class="n">object_rotation</span>
-
-            <span class="n">r_delta</span> <span class="o">=</span> <span class="n">linalg</span><span class="o">.</span><span class="n">quat_mul</span><span class="p">(</span>
-                <span class="n">linalg</span><span class="o">.</span><span class="n">quat_inv</span><span class="p">(</span><span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">rotation</span><span class="p">),</span> <span class="n">camera_rotation</span>
-            <span class="p">)</span>
-            <span class="n">camera_rotation</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">rotation</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="n">linalg</span><span class="o">.</span><span class="n">quat_mul</span><span class="p">(</span>
-                <span class="n">linalg</span><span class="o">.</span><span class="n">quat_inv</span><span class="p">(</span><span class="n">r_delta</span><span class="p">),</span> <span class="n">object_rotation</span>
-            <span class="p">)</span>
-            <span class="n">object_rotation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span>
-            <span class="n">inv_rotation</span> <span class="o">=</span> <span class="n">linalg</span><span class="o">.</span><span class="n">quat_inv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span><span class="p">)</span>
-
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">rotation</span>
+            <span class="n">helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">-</span><span class="n">z</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+            <span class="n">inv_rotation</span> <span class="o">=</span> <span class="n">linalg</span><span class="o">.</span><span class="n">quat_inv</span><span class="p">(</span><span class="n">helper</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span><span class="p">)</span>
             <span class="n">center_disk</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="n">inv_rotation</span>
             <span class="k">for</span> <span class="n">disk_actor</span><span class="p">,</span> <span class="n">label_actor</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
                 <span class="n">axes_helper_disks</span><span class="p">,</span> <span class="n">axes_helper_labels</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span>
@@ -2509,7 +2495,7 @@ document.write(`
             <span class="n">_axes_helper_render_callback</span><span class="p">,</span>
             <span class="n">time</span><span class="o">=</span><span class="mf">0.016</span><span class="p">,</span>
             <span class="n">repeat</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">name</span><span class="o">=</span><span class="s2">"axes_helper_rotation"</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"axes_helper_rotation_</span><span class="si">{</span><span class="nb">id</span><span class="p">(</span><span class="n">helper</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_axes_helper_anchor</span><span class="o">.</span><span class="n">endpoints</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
