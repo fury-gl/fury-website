@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fury.motion.core &#8212; FURY 2.3.0.dev30+g01d0979b2 documentation</title>
+    <title>fury.motion.core &#8212; FURY 2.3.0.dev33+g675aad0dc documentation</title>
   
   
   
@@ -42,7 +42,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=55e95791"></script>
+    <script src="../../../_static/documentation_options.js?v=34324f0b"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -753,6 +753,74 @@ document.write(`
         <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keyframes"</span><span class="p">,</span> <span class="p">{})</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_store_keyframe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attrib</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Store one keyframe and report whether the maximum timestamp grew.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        attrib : str</span>
+<span class="sd">            The animation attribute.</span>
+<span class="sd">        timestamp : float</span>
+<span class="sd">            Timestamp of the keyframe.</span>
+<span class="sd">        value : ndarray or float or bool</span>
+<span class="sd">            Value of the keyframe.</span>
+<span class="sd">        kwargs : dict</span>
+<span class="sd">            Additional keyframe parameters.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        attrib_data : dict</span>
+<span class="sd">            The attribute data for the keyframe.</span>
+<span class="sd">        max_grew : bool</span>
+<span class="sd">            Whether the maximum timestamp increased.</span>
+<span class="sd">        """</span>
+        <span class="n">attrib_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_attribute_data</span><span class="p">(</span><span class="n">attrib</span><span class="p">)</span>
+        <span class="n">keyframes</span> <span class="o">=</span> <span class="n">attrib_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keyframes"</span><span class="p">)</span>
+        <span class="n">keyframes</span><span class="p">[</span><span class="n">timestamp</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"value"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="o">**</span><span class="p">{</span>
+                <span class="n">par</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">par</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="p">},</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">timestamp</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_timestamp</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_max_timestamp</span> <span class="o">=</span> <span class="n">timestamp</span>
+            <span class="k">return</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_finalize_keyframes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attrib</span><span class="p">,</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="n">update_interpolator</span><span class="p">,</span> <span class="n">max_grew</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Finalize stored keyframes using the existing update sequence.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        attrib : str</span>
+<span class="sd">            The animation attribute.</span>
+<span class="sd">        attrib_data : dict</span>
+<span class="sd">            The attribute data containing the keyframes and interpolator.</span>
+<span class="sd">        update_interpolator : bool</span>
+<span class="sd">            Whether to rebuild the interpolator.</span>
+<span class="sd">        max_grew : bool</span>
+<span class="sd">            Whether the maximum timestamp increased.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">update_interpolator</span><span class="p">:</span>
+            <span class="n">interp</span> <span class="o">=</span> <span class="n">attrib_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"interpolator"</span><span class="p">)</span>
+            <span class="n">interp_base</span> <span class="o">=</span> <span class="n">interp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="s2">"base"</span><span class="p">,</span> <span class="n">linear_interpolator</span> <span class="k">if</span> <span class="n">attrib</span> <span class="o">!=</span> <span class="s2">"rotation"</span> <span class="k">else</span> <span class="n">slerp</span>
+            <span class="p">)</span>
+            <span class="n">args</span> <span class="o">=</span> <span class="n">interp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"args"</span><span class="p">,</span> <span class="p">{})</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">set_interpolator</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">interp_base</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">max_grew</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_animation</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_motion_path</span><span class="p">()</span>
+
 <div class="viewcode-block" id="Animation.set_keyframe">
 <a class="viewcode-back" href="../../../reference/fury.motion.html#fury.motion.Animation.set_keyframe">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_keyframe</span><span class="p">(</span>
@@ -778,34 +846,8 @@ document.write(`
 <span class="sd">            - `in_tangent` and `out_tangent` for cubic spline interpolation,</span>
 <span class="sd">              ndarray, shape (1, M).</span>
 <span class="sd">        """</span>
-        <span class="n">attrib_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_attribute_data</span><span class="p">(</span><span class="n">attrib</span><span class="p">)</span>
-        <span class="n">keyframes</span> <span class="o">=</span> <span class="n">attrib_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keyframes"</span><span class="p">)</span>
-
-        <span class="n">keyframes</span><span class="p">[</span><span class="n">timestamp</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"value"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
-            <span class="o">**</span><span class="p">{</span>
-                <span class="n">par</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">par</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="p">},</span>
-        <span class="p">}</span>
-
-        <span class="k">if</span> <span class="n">update_interpolator</span><span class="p">:</span>
-            <span class="n">interp</span> <span class="o">=</span> <span class="n">attrib_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"interpolator"</span><span class="p">)</span>
-            <span class="n">interp_base</span> <span class="o">=</span> <span class="n">interp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                <span class="s2">"base"</span><span class="p">,</span> <span class="n">linear_interpolator</span> <span class="k">if</span> <span class="n">attrib</span> <span class="o">!=</span> <span class="s2">"rotation"</span> <span class="k">else</span> <span class="n">slerp</span>
-            <span class="p">)</span>
-            <span class="n">args</span> <span class="o">=</span> <span class="n">interp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"args"</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">set_interpolator</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">interp_base</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">timestamp</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_timestamp</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_max_timestamp</span> <span class="o">=</span> <span class="n">timestamp</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">update_duration</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">update_animation</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">update_motion_path</span><span class="p">()</span></div>
+        <span class="n">attrib_data</span><span class="p">,</span> <span class="n">max_grew</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_store_keyframe</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_finalize_keyframes</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="n">update_interpolator</span><span class="p">,</span> <span class="n">max_grew</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Animation.set_keyframes">
@@ -831,11 +873,29 @@ document.write(`
 <span class="sd">        &gt;&gt;&gt; pos_keyframes = {1: np.array([1, 2, 3]), 3: np.array([5, 5, 5])}</span>
 <span class="sd">        &gt;&gt;&gt; Animation.set_keyframes('position', pos_keyframes) # doctest: +SKIP</span>
 <span class="sd">        """</span>
-        <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">keyframe</span> <span class="ow">in</span> <span class="n">keyframes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">keyframe</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">set_keyframe</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="o">**</span><span class="n">keyframe</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">set_keyframe</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">keyframe</span><span class="p">)</span></div>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">keyframes</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="n">attrib_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_attribute_data</span><span class="p">(</span><span class="n">attrib</span><span class="p">)</span>
+        <span class="n">max_grew</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">stored_any</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">keyframe</span> <span class="ow">in</span> <span class="n">keyframes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">keyframe</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="n">keyframe</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+                    <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="n">key</span><span class="p">:</span> <span class="n">val</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">keyframe</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s2">"value"</span>
+                    <span class="p">}</span>
+                    <span class="n">_</span><span class="p">,</span> <span class="n">grew</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_store_keyframe</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">_</span><span class="p">,</span> <span class="n">grew</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_store_keyframe</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">keyframe</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="n">max_grew</span> <span class="o">=</span> <span class="n">max_grew</span> <span class="ow">or</span> <span class="n">grew</span>
+                <span class="n">stored_any</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">stored_any</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_finalize_keyframes</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">max_grew</span><span class="p">)</span>
+            <span class="k">raise</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_finalize_keyframes</span><span class="p">(</span><span class="n">attrib</span><span class="p">,</span> <span class="n">attrib_data</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">max_grew</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Animation.is_inside_scene_at">
